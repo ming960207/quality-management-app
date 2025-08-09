@@ -4,6 +4,7 @@
 import { db } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { addDocument } from '@/app/documents/actions';
 
 const attachmentSchema = z.object({
   name: z.string(),
@@ -31,6 +32,20 @@ const SolutionSchema = z.object({
 
 export type SolutionInput = z.infer<typeof SolutionSchema>;
 
+async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], documentType: string) {
+    if (!attachments || attachments.length === 0) return;
+
+    const docPromises = attachments.map(att => {
+        return addDocument({
+            name: att.name,
+            url: att.url,
+            type: documentType,
+            createdAt: new Date().toISOString(),
+        });
+    });
+    await Promise.all(docPromises);
+}
+
 export async function getSolutions(): Promise<Solution[]> {
   try {
     const snapshot = await db.collection('solutions').get();
@@ -57,7 +72,13 @@ export async function addSolution(solutionData: SolutionInput) {
   try {
     const validatedData = SolutionSchema.parse(solutionData);
     const docRef = await db.collection('solutions').add(validatedData);
+
+    if (validatedData.attachments) {
+        await addAttachmentsToDocuments(validatedData.attachments, '解决方案附件');
+    }
+    
     revalidatePath('/solutions');
+    revalidatePath('/documents');
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error('Error adding solution: ', error);
@@ -69,7 +90,13 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
   try {
     const docRef = db.collection('solutions').doc(id);
     await docRef.update(solutionData);
+
+    if (solutionData.attachments) {
+        await addAttachmentsToDocuments(solutionData.attachments, '解决方案附件');
+    }
+
     revalidatePath('/solutions');
+    revalidatePath('/documents');
     return { success: true };
   } catch (error: any) {
     console.error('Error updating solution: ', error);

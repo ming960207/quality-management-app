@@ -70,12 +70,12 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         try {
             let imageUrl = selectedProduct?.imageUrl || '';
             if (values.imageFile) {
-                imageUrl = await uploadFile(values.imageFile, 'product-images', '产品图片');
+                imageUrl = await uploadFile(values.imageFile, 'product-images');
             }
 
             const newAttachments = await Promise.all(
                 Array.from(values.attachmentFiles || []).map(async (file: any) => {
-                    const url = await uploadFile(file, 'product-attachments', '产品附件');
+                    const url = await uploadFile(file, 'product-attachments');
                     return { name: file.name, url };
                 })
             );

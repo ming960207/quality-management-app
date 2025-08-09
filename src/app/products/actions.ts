@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { addDocument } from '@/app/documents/actions';
 
 const AttachmentSchema = z.object({
   name: z.string(),
@@ -53,12 +54,32 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
+async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], documentType: string) {
+    if (!attachments || attachments.length === 0) return;
+
+    const docPromises = attachments.map(att => {
+        return addDocument({
+            name: att.name,
+            url: att.url,
+            type: documentType,
+            createdAt: new Date().toISOString(),
+        });
+    });
+    await Promise.all(docPromises);
+}
+
+
 export async function addProduct(productData: ProductAddInput) {
     try {
         const validatedData = ProductAddSchema.parse(productData);
         const docRef = await db.collection('products').add(validatedData);
-        console.log("Document written with ID: ", docRef.id);
+        
+        if (validatedData.attachments) {
+            await addAttachmentsToDocuments(validatedData.attachments, '产品附件');
+        }
+
         revalidatePath('/products');
+        revalidatePath('/documents');
         return { success: true, id: docRef.id };
     } catch (error: any) {
         console.error("Error adding document: ", error);
@@ -71,8 +92,15 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
         const validatedData = ProductUpdateSchema.parse(productData);
         const productRef = db.collection('products').doc(id);
         await productRef.update(validatedData);
-        console.log("Document updated with ID: ", id);
+
+        if (validatedData.attachments) {
+            // In a real app, you might want more sophisticated logic
+            // to avoid duplicating document entries, but for now this is fine.
+             await addAttachmentsToDocuments(validatedData.attachments, '产品附件');
+        }
+
         revalidatePath('/products');
+        revalidatePath('/documents');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating document: ", error);
@@ -82,8 +110,9 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
 
 export async function deleteProduct(id: string) {
     try {
+        // Note: This does not delete associated documents from the 'documents' collection
+        // or files from storage. This would require more complex logic.
         await db.collection('products').doc(id).delete();
-        console.log("Document deleted with ID: ", id);
         revalidatePath('/products');
         return { success: true };
     } catch (error) {

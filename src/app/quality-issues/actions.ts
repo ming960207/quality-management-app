@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { addDocument } from '@/app/documents/actions';
 
 // --- QualityIssue Schemas and Actions ---
 
@@ -129,6 +130,21 @@ const ReworkSchema = z.object({
 
 export type ReworkInput = z.infer<typeof ReworkSchema>;
 
+async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], documentType: string) {
+    if (!attachments || attachments.length === 0) return;
+
+    const docPromises = attachments.map(att => {
+        return addDocument({
+            name: att.name,
+            url: att.url,
+            type: documentType,
+            createdAt: new Date().toISOString(),
+        });
+    });
+    await Promise.all(docPromises);
+}
+
+
 export async function getReworks(): Promise<Rework[]> {
   try {
     const snapshot = await db.collection('reworks').orderBy('reworkDate', 'desc').get();
@@ -155,7 +171,13 @@ export async function addRework(reworkData: ReworkInput) {
   try {
     const validatedData = ReworkSchema.parse(reworkData);
     const docRef = await db.collection('reworks').add(validatedData);
+    
+    if (validatedData.attachments) {
+        await addAttachmentsToDocuments(validatedData.attachments, '返修附件');
+    }
+
     revalidatePath('/quality-issues');
+    revalidatePath('/documents');
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error('Error adding rework: ', error);
@@ -167,7 +189,13 @@ export async function updateRework(id: string, reworkData: Partial<ReworkInput>)
   try {
     const docRef = db.collection('reworks').doc(id);
     await docRef.update(reworkData);
+
+    if (reworkData.attachments) {
+        await addAttachmentsToDocuments(reworkData.attachments, '返修附件');
+    }
+    
     revalidatePath('/quality-issues');
+    revalidatePath('/documents');
     return { success: true };
   } catch (error: any) {
     console.error('Error updating rework: ', error);

@@ -100,7 +100,7 @@ export default function SolutionsClient({
     try {
       const newAttachments = await Promise.all(
         Array.from(values.attachmentFiles || []).map(async (file: any) => {
-          const url = await uploadFile(file, 'solution-attachments', '解决方案附件');
+          const url = await uploadFile(file, 'solution-attachments');
           return { name: file.name, url };
         })
       );

@@ -4,6 +4,7 @@
 import { db } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { addDocument } from '@/app/documents/actions';
 
 const attachmentSchema = z.object({
   name: z.string(),
@@ -33,6 +34,21 @@ const CertificationSchema = z.object({
 
 export type CertificationInput = z.infer<typeof CertificationSchema>;
 
+async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], documentType: string) {
+    if (!attachments || attachments.length === 0) return;
+
+    const docPromises = attachments.map(att => {
+        return addDocument({
+            name: att.name,
+            url: att.url,
+            type: documentType,
+            createdAt: new Date().toISOString(),
+        });
+    });
+    await Promise.all(docPromises);
+}
+
+
 export async function getCertifications(): Promise<Certification[]> {
   try {
     const snapshot = await db.collection('certifications').orderBy('applicationDate', 'desc').get();
@@ -59,7 +75,13 @@ export async function addCertification(certData: CertificationInput) {
   try {
     const validatedData = CertificationSchema.parse(certData);
     const docRef = await db.collection('certifications').add(validatedData);
+    
+    if (validatedData.attachments) {
+      await addAttachmentsToDocuments(validatedData.attachments, '认证附件');
+    }
+
     revalidatePath('/certifications');
+    revalidatePath('/documents');
     return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error('Error adding certification: ', error);
@@ -71,7 +93,13 @@ export async function updateCertification(id: string, certData: Partial<Certific
   try {
     const docRef = db.collection('certifications').doc(id);
     await docRef.update(certData);
+
+    if (certData.attachments) {
+      await addAttachmentsToDocuments(certData.attachments, '认证附件');
+    }
+
     revalidatePath('/certifications');
+    revalidatePath('/documents');
     return { success: true };
   } catch (error: any) {
     console.error('Error updating certification: ', error);
