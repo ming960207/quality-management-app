@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import {
   Card,
@@ -24,10 +25,12 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2 } from 'lucide-react';
-import { products } from '@/lib/placeholder-data';
+import { getProducts } from './actions';
 import { Input } from '@/components/ui/input';
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const products = await getProducts();
+
   return (
     <Card>
       <CardHeader>
@@ -117,7 +120,7 @@ export default function ProductsPage() {
                           </DropdownMenuItem>
                         )}
                         {product.attachments.length > 0 && <DropdownMenuSeparator />}
-                        {product.attachments.map((att) => (
+                        {product.attachments.map((att: any) => (
                           <DropdownMenuItem asChild key={att.name}>
                             <a href={att.url} target="_blank">
                               <Download className="mr-2 h-4 w-4" />
