@@ -105,6 +105,7 @@ export default function DocumentsPage() {
                         <DropdownMenuItem>查看</DropdownMenuItem>
                         <DropdownMenuItem>编辑</DropdownMenuItem>
                         <DropdownMenuItem>下载</DropdownMenuItem>
+                        <DropdownMenuItem>创建副本</DropdownMenuItem>
                         <DropdownMenuItem>历史</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
