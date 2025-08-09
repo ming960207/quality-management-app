@@ -109,12 +109,7 @@ export function WorkOrderForm({
   }, [order, form, isOpen]);
 
   const handleFormSubmit = (values: WorkOrderFormValues) => {
-    const submissionData = {
-      ...values,
-      dueDate: format(values.dueDate, 'yyyy-MM-dd'),
-      productId: values.productId || undefined,
-    };
-    onSubmit(submissionData as any);
+    onSubmit(values);
   };
 
   const isEditMode = !!order;
@@ -160,6 +155,7 @@ export function WorkOrderForm({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
+                      <SelectItem value="">N/A</SelectItem>
                       {products.map((product) => (
                         <SelectItem key={product.id} value={product.id}>
                           {product.name} ({product.model})
@@ -331,5 +327,3 @@ export function WorkOrderForm({
     </Dialog>
   );
 }
-
-    

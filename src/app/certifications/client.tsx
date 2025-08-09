@@ -97,14 +97,16 @@ export default function CertificationsClient({
   const handleFormSubmit = async (values: CertificationFormValues) => {
     setIsSubmitting(true);
     try {
-      const newAttachments = await Promise.all(
-        Array.from(values.attachmentFiles || []).map(async (file: any) => {
-          const url = await uploadFile(file, 'certification-attachments');
-          return { name: file.name, url };
-        })
-      );
-
-      const finalAttachments = [...(values.attachments || []), ...newAttachments];
+      let finalAttachments = values.attachments || [];
+      if (values.attachmentFiles && values.attachmentFiles.length > 0) {
+        const newAttachments = await Promise.all(
+          Array.from(values.attachmentFiles).map(async (file: File) => {
+            const url = await uploadFile(file, 'certification-attachments');
+            return { name: file.name, url };
+          })
+        );
+        finalAttachments = [...finalAttachments, ...newAttachments];
+      }
 
       const certData = {
         ...values,
@@ -212,35 +214,52 @@ export default function CertificationsClient({
           header: true,
           skipEmptyLines: true,
           complete: async (results) => {
-              try {
-                  const importedData = results.data as any[];
-                  for (const item of importedData) {
-                      // Basic validation, can be improved
-                      if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
-                        await addCertification({
-                            productId: item.productId,
-                            certificationType: item.certificationType,
-                            issuingBody: item.issuingBody,
-                            status: item.status,
-                            applicationDate: item.applicationDate,
-                            expectedCompletionDate: item.expectedCompletionDate,
+              const importedData = results.data as any[];
+              let successCount = 0;
+              let errorCount = 0;
+
+              for (const [index, item] of importedData.entries()) {
+                  // Basic validation
+                  if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
+                    const result = await addCertification({
+                        productId: item.productId,
+                        certificationType: item.certificationType,
+                        issuingBody: item.issuingBody,
+                        status: item.status,
+                        applicationDate: item.applicationDate,
+                        expectedCompletionDate: item.expectedCompletionDate,
+                    });
+                    if (result.success) {
+                        successCount++;
+                    } else {
+                        errorCount++;
+                        toast({
+                            title: `导入失败于第 ${index + 2} 行`,
+                            description: result.error,
+                            variant: 'destructive',
                         });
-                      }
+                        break; 
+                    }
+                  } else {
+                      errorCount++;
+                      toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: '缺少必要的列，请检查文件是否符合模板要求。',
+                        variant: 'destructive',
+                      });
+                      break;
                   }
-                  toast({
-                      title: '导入成功',
-                      description: `${importedData.length}条认证记录已成功导入。`,
-                  });
-                  startTransition(() => router.refresh());
-              } catch (error: any) {
-                  toast({
-                      title: '导入失败',
-                      description: `发生错误: ${error.message}`,
-                      variant: 'destructive',
-                  });
-              } finally {
-                  setIsSubmitting(false);
               }
+
+              if (errorCount === 0) {
+                 toast({
+                    title: '导入成功',
+                    description: `${successCount}条认证记录已成功导入。`,
+                });
+                startTransition(() => router.refresh());
+              }
+
+              setIsSubmitting(false);
           },
           error: (error: any) => {
               setIsSubmitting(false);
@@ -311,7 +330,7 @@ export default function CertificationsClient({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                 <input type="file" id="import-input-cert" className="hidden" accept=".csv" onChange={handleImport} />
+                 <input type="file" id="import-input-cert" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting} />
 
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />

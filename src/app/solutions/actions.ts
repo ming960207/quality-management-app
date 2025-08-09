@@ -69,12 +69,17 @@ export async function getSolutions(): Promise<Solution[]> {
 }
 
 export async function addSolution(solutionData: SolutionInput) {
+  const validation = SolutionSchema.safeParse(solutionData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+  
   try {
-    const validatedData = SolutionSchema.parse(solutionData);
-    const docRef = await db.collection('solutions').add(validatedData);
+    const docRef = await db.collection('solutions').add(validation.data);
 
-    if (validatedData.attachments) {
-        await addAttachmentsToDocuments(validatedData.attachments, '解决方案附件');
+    if (validation.data.attachments) {
+        await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
     }
     
     revalidatePath('/solutions');

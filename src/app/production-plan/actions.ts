@@ -38,9 +38,13 @@ export async function getProductionPlans(): Promise<ProductionPlan[]> {
 }
 
 export async function addProductionPlan(planData: ProductionPlanInput) {
+    const validation = PlanSchema.safeParse(planData);
+    if (!validation.success) {
+        const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return { success: false, error: errorMessages };
+    }
     try {
-        const validatedData = PlanSchema.parse(planData);
-        const docRef = await db.collection('production-plans').add(validatedData);
+        const docRef = await db.collection('production-plans').add(validation.data);
         revalidatePath('/production-plan');
         return { success: true, id: docRef.id };
     } catch (error: any) {

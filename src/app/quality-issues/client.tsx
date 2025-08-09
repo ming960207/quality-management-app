@@ -208,11 +208,13 @@ export default function QualityIssuesClient({
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        try {
-          const importedData = results.data as any[];
-          for (const item of importedData) {
+        const importedData = results.data as any[];
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const [index, item] of importedData.entries()) {
             if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
-                await addQualityIssue({
+                const result = await addQualityIssue({
                   projectName: item.projectName,
                   productId: item.productId,
                   type: item.type,
@@ -221,22 +223,38 @@ export default function QualityIssuesClient({
                   assignedTo: item.assignedTo,
                   status: item.status || '待处理',
                 });
+
+                if (result.success) {
+                    successCount++;
+                } else {
+                    errorCount++;
+                    toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: result.error,
+                        variant: 'destructive',
+                    });
+                    break;
+                }
+            } else {
+                errorCount++;
+                toast({
+                    title: `导入失败于第 ${index + 2} 行`,
+                    description: '缺少必要的列，请检查文件是否符合模板要求。',
+                    variant: 'destructive',
+                });
+                break;
             }
-          }
-          toast({
-            title: '导入成功',
-            description: `${importedData.length}条质量问题已成功导入。`,
-          });
-          startTransition(() => router.refresh());
-        } catch (error: any) {
-          toast({
-            title: '导入失败',
-            description: `发生错误: ${error.message}`,
-            variant: 'destructive',
-          });
-        } finally {
-          setIsSubmitting(false);
         }
+        
+        if (errorCount === 0) {
+            toast({
+                title: '导入成功',
+                description: `${successCount}条质量问题已成功导入。`,
+            });
+            startTransition(() => router.refresh());
+        }
+
+        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -372,7 +390,7 @@ export default function QualityIssuesClient({
           20
         )}..."`}
       />
-       <input type="file" id="import-input-qi" className="hidden" accept=".csv" onChange={handleImport} />
+       <input type="file" id="import-input-qi" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting} />
       <div className="space-y-6">
         <Card>
           <CardHeader>

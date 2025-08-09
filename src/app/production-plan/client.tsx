@@ -244,34 +244,49 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        try {
-          const importedPlans = results.data as any[];
-          for (const plan of importedPlans) {
-            if (plan.projectName && plan.productId && plan.week && plan.plannedQuantity) {
-                await addProductionPlan({
-                  projectName: plan.projectName,
-                  productId: plan.productId,
-                  week: plan.week,
-                  plannedQuantity: parseInt(plan.plannedQuantity, 10),
-                  shippingDestination: plan.shippingDestination || '',
-                  specialNotes: plan.specialNotes || '',
+        const importedData = results.data as any[];
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const [index, item] of importedData.entries()) {
+            if (item.projectName && item.productId && item.week && item.plannedQuantity) {
+                const result = await addProductionPlan({
+                  projectName: item.projectName,
+                  productId: item.productId,
+                  week: item.week,
+                  plannedQuantity: parseInt(item.plannedQuantity, 10),
+                  shippingDestination: item.shippingDestination || '',
+                  specialNotes: item.specialNotes || '',
                 });
+                if (result.success) {
+                    successCount++;
+                } else {
+                    errorCount++;
+                    toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: result.error,
+                        variant: 'destructive',
+                    });
+                    break;
+                }
+            } else {
+              errorCount++;
+              toast({
+                  title: `导入失败于第 ${index + 2} 行`,
+                  description: '缺少必要的列，请检查文件是否符合模板要求。',
+                  variant: 'destructive',
+              });
+              break;
             }
-          }
-          toast({
-            title: '导入成功',
-            description: `${importedPlans.length}条计划已成功导入。`,
-          });
-          startTransition(() => router.refresh());
-        } catch (error: any) {
-           toast({
-            title: '导入失败',
-            description: `发生错误: ${error.message}`,
-            variant: 'destructive',
-          });
-        } finally {
-          setIsSubmitting(false);
         }
+        if (errorCount === 0) {
+            toast({
+                title: '导入成功',
+                description: `${successCount}条计划已成功导入。`,
+            });
+            startTransition(() => router.refresh());
+        }
+        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -359,7 +374,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                 <input type="file" id="import-input" className="hidden" accept=".csv" onChange={handleImport} />
+                 <input type="file" id="import-input" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting} />
 
 
                 <Button onClick={() => handleOpenForm()}>

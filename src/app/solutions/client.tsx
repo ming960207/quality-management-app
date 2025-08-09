@@ -102,14 +102,16 @@ export default function SolutionsClient({
   const handleFormSubmit = async (values: SolutionFormValues) => {
     setIsSubmitting(true);
     try {
-      const newAttachments = await Promise.all(
-        Array.from(values.attachmentFiles || []).map(async (file: any) => {
-          const url = await uploadFile(file, 'solution-attachments');
-          return { name: file.name, url };
-        })
-      );
-
-      const finalAttachments = [...(values.attachments || []), ...newAttachments];
+      let finalAttachments = values.attachments || [];
+      if (values.attachmentFiles && values.attachmentFiles.length > 0) {
+        const newAttachments = await Promise.all(
+          Array.from(values.attachmentFiles).map(async (file: File) => {
+            const url = await uploadFile(file, 'solution-attachments');
+            return { name: file.name, url };
+          })
+        );
+        finalAttachments = [...finalAttachments, ...newAttachments];
+      }
 
       const solutionData = {
         ...values,
@@ -209,33 +211,51 @@ export default function SolutionsClient({
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        try {
-          const importedData = results.data as any[];
-          for (const item of importedData) {
+        const importedData = results.data as any[];
+        let successCount = 0;
+        let errorCount = 0;
+        
+        for (const [index, item] of importedData.entries()) {
             if (item.projectName && item.productId && item.status) {
-                await addSolution({
+                const result = await addSolution({
                   projectName: item.projectName,
                   productId: item.productId,
                   status: item.status,
                   replacementParts: item.replacementParts || '',
                   notes: item.notes || '',
                 });
+
+                if (result.success) {
+                    successCount++;
+                } else {
+                    errorCount++;
+                    toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: result.error,
+                        variant: 'destructive',
+                    });
+                    break;
+                }
+            } else {
+                errorCount++;
+                toast({
+                    title: `导入失败于第 ${index + 2} 行`,
+                    description: '缺少必要的列，请检查文件是否符合模板要求。',
+                    variant: 'destructive',
+                });
+                break;
             }
-          }
-          toast({
-            title: '导入成功',
-            description: `${importedData.length}条解决方案已成功导入。`,
-          });
-          startTransition(() => router.refresh());
-        } catch (error: any) {
-          toast({
-            title: '导入失败',
-            description: `发生错误: ${error.message}`,
-            variant: 'destructive',
-          });
-        } finally {
-          setIsSubmitting(false);
         }
+        
+        if (errorCount === 0) {
+            toast({
+                title: '导入成功',
+                description: `${successCount}条解决方案已成功导入。`,
+            });
+            startTransition(() => router.refresh());
+        }
+
+        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -307,7 +327,7 @@ export default function SolutionsClient({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                 <input type="file" id="import-input-solution" className="hidden" accept=".csv" onChange={handleImport} />
+                 <input type="file" id="import-input-solution" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting} />
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新方案

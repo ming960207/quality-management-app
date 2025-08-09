@@ -49,9 +49,14 @@ export async function getWorkOrders(): Promise<WorkOrder[]> {
 }
 
 export async function addWorkOrder(orderData: WorkOrderInput) {
+  const validation = WorkOrderSchema.safeParse(orderData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+  
   try {
-    const validatedData = WorkOrderSchema.parse(orderData);
-    const docRef = await db.collection('work-orders').add(validatedData);
+    const docRef = await db.collection('work-orders').add(validation.data);
     revalidatePath('/work-orders');
     return { success: true, id: docRef.id };
   } catch (error: any) {
@@ -94,5 +99,3 @@ export async function deleteWorkOrder(id: string) {
     };
   }
 }
-
-    

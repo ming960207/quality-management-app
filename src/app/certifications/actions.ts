@@ -72,12 +72,17 @@ export async function getCertifications(): Promise<Certification[]> {
 }
 
 export async function addCertification(certData: CertificationInput) {
+  const validation = CertificationSchema.safeParse(certData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
   try {
-    const validatedData = CertificationSchema.parse(certData);
-    const docRef = await db.collection('certifications').add(validatedData);
+    const docRef = await db.collection('certifications').add(validation.data);
     
-    if (validatedData.attachments) {
-      await addAttachmentsToDocuments(validatedData.attachments, '认证附件');
+    if (validation.data.attachments) {
+      await addAttachmentsToDocuments(validation.data.attachments, '认证附件');
     }
 
     revalidatePath('/certifications');

@@ -15,11 +15,11 @@ const AttachmentSchema = z.object({
 // For adding, all fields are required except id (which is generated)
 // and imageUrl/attachments which might be added after creation or not at all.
 const ProductAddSchema = z.object({
-  name: z.string(),
-  model: z.string(),
-  code: z.string(),
+  name: z.string().min(1, "产品名称不能为空"),
+  model: z.string().min(1, "产品型号不能为空"),
+  code: z.string().min(1, "产品编码不能为空"),
   category: z.enum(["自研", "OEM", "开发中"]),
-  inventory: z.number().int().nonnegative(),
+  inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
   imageUrl: z.string().url().optional(),
   attachments: z.array(AttachmentSchema).optional(),
 });
@@ -70,12 +70,16 @@ async function addAttachmentsToDocuments(attachments: {name: string, url: string
 
 
 export async function addProduct(productData: ProductAddInput) {
+    const validation = ProductAddSchema.safeParse(productData);
+    if (!validation.success) {
+      const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+      return { success: false, error: errorMessages };
+    }
     try {
-        const validatedData = ProductAddSchema.parse(productData);
-        const docRef = await db.collection('products').add(validatedData);
+        const docRef = await db.collection('products').add(validation.data);
         
-        if (validatedData.attachments) {
-            await addAttachmentsToDocuments(validatedData.attachments, '产品附件');
+        if (validation.data.attachments) {
+            await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
         }
 
         revalidatePath('/products');

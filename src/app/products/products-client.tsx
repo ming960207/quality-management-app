@@ -87,14 +87,17 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 imageUrl = await uploadFile(values.imageFile, 'product-images');
             }
 
-            const newAttachments = await Promise.all(
-                Array.from(values.attachmentFiles || []).map(async (file: any) => {
-                    const url = await uploadFile(file, 'product-attachments');
-                    return { name: file.name, url };
-                })
-            );
+            let finalAttachments = values.attachments || [];
+            if (values.attachmentFiles && values.attachmentFiles.length > 0) {
+                const newAttachments = await Promise.all(
+                    Array.from(values.attachmentFiles).map(async (file: File) => {
+                        const url = await uploadFile(file, 'product-attachments');
+                        return { name: file.name, url };
+                    })
+                );
+                finalAttachments = [...finalAttachments, ...newAttachments];
+            }
 
-            const finalAttachments = [...(values.attachments || []), ...newAttachments];
 
             const productData = {
                 ...values,
@@ -189,33 +192,51 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             header: true,
             skipEmptyLines: true,
             complete: async (results) => {
-                try {
-                    const importedProducts = results.data as any[];
-                    for (const product of importedProducts) {
-                        if (product.name && product.model && product.code && product.category && product.inventory) {
-                            await addProduct({
-                                name: product.name,
-                                model: product.model,
-                                code: product.code,
-                                category: product.category,
-                                inventory: parseInt(product.inventory, 10) || 0,
+                const importedData = results.data as any[];
+                let successCount = 0;
+                let errorCount = 0;
+                
+                for (const [index, item] of importedData.entries()) {
+                    if (item.name && item.model && item.code && item.category && item.inventory) {
+                        const result = await addProduct({
+                            name: item.name,
+                            model: item.model,
+                            code: item.code,
+                            category: item.category,
+                            inventory: parseInt(item.inventory, 10) || 0,
+                        });
+
+                        if (result.success) {
+                            successCount++;
+                        } else {
+                            errorCount++;
+                            toast({
+                                title: `导入失败于第 ${index + 2} 行`,
+                                description: result.error,
+                                variant: 'destructive',
                             });
+                            break; 
                         }
+                    } else {
+                      errorCount++;
+                      toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: '缺少必要的列，请检查文件是否符合模板要求。',
+                        variant: 'destructive',
+                      });
+                      break;
                     }
-                    toast({
+                }
+                
+                if (errorCount === 0) {
+                     toast({
                         title: '导入成功',
-                        description: `${importedProducts.length}个产品已成功导入。`,
+                        description: `${successCount}个产品已成功导入。`,
                     });
                     startTransition(() => router.refresh());
-                } catch (error: any) {
-                    toast({
-                        title: '导入失败',
-                        description: `发生错误: ${error.message}`,
-                        variant: 'destructive',
-                    });
-                } finally {
-                    setIsSubmitting(false);
                 }
+                
+                setIsSubmitting(false);
             },
             error: (error: any) => {
                 setIsSubmitting(false);
@@ -287,7 +308,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                 <input type="file" id="import-input-product" className="hidden" accept=".csv" onChange={handleImport} />
+                 <input type="file" id="import-input-product" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting}/>
 
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />

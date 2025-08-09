@@ -55,12 +55,17 @@ export async function getQualityIssues(): Promise<QualityIssue[]> {
 }
 
 export async function addQualityIssue(issueData: QualityIssueInput) {
-  try {
-    const validatedData = QualityIssueSchema.parse({
+   const validation = QualityIssueSchema.safeParse({
       ...issueData,
       createdDate: new Date().toISOString(),
     });
-    const docRef = await db.collection('quality-issues').add(validatedData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
+  try {
+    const docRef = await db.collection('quality-issues').add(validation.data);
     revalidatePath('/quality-issues');
     return { success: true, id: docRef.id };
   } catch (error: any) {
@@ -168,12 +173,17 @@ export async function getReworks(): Promise<Rework[]> {
 }
 
 export async function addRework(reworkData: ReworkInput) {
+  const validation = ReworkSchema.safeParse(reworkData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
   try {
-    const validatedData = ReworkSchema.parse(reworkData);
-    const docRef = await db.collection('reworks').add(validatedData);
+    const docRef = await db.collection('reworks').add(validation.data);
     
-    if (validatedData.attachments) {
-        await addAttachmentsToDocuments(validatedData.attachments, '返修附件');
+    if (validation.data.attachments) {
+        await addAttachmentsToDocuments(validation.data.attachments, '返修附件');
     }
 
     revalidatePath('/quality-issues');

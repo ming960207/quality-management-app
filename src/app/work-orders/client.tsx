@@ -97,9 +97,13 @@ export default function WorkOrdersClient({
   const handleFormSubmit = async (values: WorkOrderFormValues) => {
     setIsSubmitting(true);
     try {
+       const submissionData = {
+        ...values,
+        dueDate: format(values.dueDate, 'yyyy-MM-dd'),
+      };
       const result = selectedOrder
-        ? await updateWorkOrder(selectedOrder.id, values)
-        : await addWorkOrder(values);
+        ? await updateWorkOrder(selectedOrder.id, submissionData)
+        : await addWorkOrder(submissionData);
 
       if (result.success) {
         toast({
@@ -190,11 +194,13 @@ export default function WorkOrdersClient({
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        try {
-          const importedData = results.data as any[];
-          for (const item of importedData) {
+        const importedData = results.data as any[];
+        let successCount = 0;
+        let errorCount = 0;
+        
+        for (const [index, item] of importedData.entries()) {
             if (item.task && item.assignedTo && item.priority && item.status && item.dueDate) {
-                await addWorkOrder({
+                const result = await addWorkOrder({
                   task: item.task,
                   productId: item.productId || undefined,
                   assignedTo: item.assignedTo,
@@ -203,22 +209,37 @@ export default function WorkOrdersClient({
                   dueDate: item.dueDate,
                   progress: parseInt(item.progress, 10) || 0,
                 });
+                 if (result.success) {
+                    successCount++;
+                } else {
+                    errorCount++;
+                    toast({
+                        title: `导入失败于第 ${index + 2} 行`,
+                        description: result.error,
+                        variant: 'destructive',
+                    });
+                    break;
+                }
+            } else {
+                errorCount++;
+                toast({
+                    title: `导入失败于第 ${index + 2} 行`,
+                    description: '缺少必要的列，请检查文件是否符合模板要求。',
+                    variant: 'destructive',
+                });
+                break;
             }
-          }
-          toast({
-            title: '导入成功',
-            description: `${importedData.length}条工单已成功导入。`,
-          });
-          startTransition(() => router.refresh());
-        } catch (error: any) {
-          toast({
-            title: '导入失败',
-            description: `发生错误: ${error.message}`,
-            variant: 'destructive',
-          });
-        } finally {
-          setIsSubmitting(false);
         }
+        
+        if (errorCount === 0) {
+            toast({
+                title: '导入成功',
+                description: `${successCount}条工单已成功导入。`,
+            });
+            startTransition(() => router.refresh());
+        }
+
+        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -288,7 +309,7 @@ export default function WorkOrdersClient({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                 <input type="file" id="import-input-wo" className="hidden" accept=".csv" onChange={handleImport} />
+                 <input type="file" id="import-input-wo" className="hidden" accept=".csv" onChange={handleImport} disabled={isSubmitting}/>
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新工单
