@@ -114,7 +114,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
         attachmentFiles: undefined,
       });
     }
-  }, [product, form]);
+  }, [product, form, isOpen]);
   
   const isEditMode = !!product;
   const watchImageFile = form.watch("imageFile");
@@ -131,12 +131,9 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
     form.setValue("attachments", updatedAttachments, { shouldValidate: true });
   }
 
-  const handleSave = async () => {
-    const isValid = await form.trigger();
-    if (isValid) {
-      onSubmit(form.getValues());
-    }
-  }
+  const handleSave = form.handleSubmit((values) => {
+    onSubmit(values);
+  });
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -148,7 +145,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form className="space-y-6 p-1">
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-6 p-1">
             <FormField
               control={form.control}
               name="imageFile"
