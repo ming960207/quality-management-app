@@ -51,7 +51,7 @@ import {
 import type { Product } from '@/lib/placeholder-data';
 import { uploadFile } from '@/lib/firebase-client-utils';
 import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 
 
 interface CertificationsClientProps {
@@ -187,14 +187,12 @@ export default function CertificationsClient({
     const dataToExport = filteredCerts.map(cert => {
         const product = products.find(p => p.id === cert.productId);
         return {
-            '产品名称': product?.name || 'N/A',
-            '产品型号': product?.model || 'N/A',
+            '产品ID': cert.productId,
             '认证类型': cert.certificationType,
             '发证机构': cert.issuingBody,
             '状态': cert.status,
             '申请日期': cert.applicationDate,
             '预计完成日期': cert.expectedCompletionDate,
-            '附件数量': cert.attachments?.length || 0,
         };
     });
     exportToCsv(dataToExport, 'certifications.csv');
@@ -217,47 +215,66 @@ export default function CertificationsClient({
       if (!file) return;
       
       setIsSubmitting(true);
+      let errorCount = 0;
+      let successCount = 0;
+
       Papa.parse(file, {
           header: true,
           skipEmptyLines: true,
-          complete: async (results) => {
-              const importedData = results.data as any[];
-              let successCount = 0;
-              let errorCount = 0;
+          step: async (results: ParseResult<any>, parser) => {
+            if (errorCount > 0) {
+              parser.abort();
+              return;
+            }
 
-              for (const [index, item] of importedData.entries()) {
-                  // Basic validation
-                  if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
-                    const result = await addCertification({
-                        productId: item.productId,
-                        certificationType: item.certificationType,
-                        issuingBody: item.issuingBody,
-                        status: item.status,
-                        applicationDate: item.applicationDate,
-                        expectedCompletionDate: item.expectedCompletionDate,
-                    });
-                    if (result.success) {
-                        successCount++;
-                    } else {
-                        errorCount++;
-                        toast({
-                            title: `导入失败于第 ${index + 2} 行`,
-                            description: result.error,
-                            variant: 'destructive',
-                        });
-                        break; 
-                    }
+            const item = results.data;
+            const lineNumber = results.meta.cursor + 2;
+
+            try {
+               if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
+                  const result = await addCertification({
+                      productId: item.productId,
+                      certificationType: item.certificationType,
+                      issuingBody: item.issuingBody,
+                      status: item.status,
+                      applicationDate: item.applicationDate,
+                      expectedCompletionDate: item.expectedCompletionDate,
+                  });
+                  if (result.success) {
+                      successCount++;
                   } else {
                       errorCount++;
                       toast({
-                        title: `导入失败于第 ${index + 2} 行`,
-                        description: '缺少必要的列，请检查文件是否符合模板要求。',
-                        variant: 'destructive',
+                          title: `导入失败于第 ${lineNumber} 行`,
+                          description: result.error,
+                          variant: 'destructive',
                       });
-                      break;
+                      parser.abort();
                   }
-              }
-
+                } else {
+                    // Check if the row is completely empty
+                    if (Object.values(item).every(val => val === '' || val === null)) {
+                        return; // Skip empty line
+                    }
+                    errorCount++;
+                    toast({
+                      title: `导入失败于第 ${lineNumber} 行`,
+                      description: '缺少必要的列，请检查文件是否符合模板要求。',
+                      variant: 'destructive',
+                    });
+                    parser.abort();
+                }
+            } catch (err: any) {
+                 errorCount++;
+                 toast({
+                    title: `导入失败于第 ${lineNumber} 行`,
+                    description: err.message,
+                    variant: 'destructive',
+                 });
+                 parser.abort();
+            }
+          },
+          complete: () => {
               if (errorCount === 0) {
                  toast({
                     title: '导入成功',
@@ -265,7 +282,6 @@ export default function CertificationsClient({
                 });
                 startTransition(() => router.refresh());
               }
-
               setIsSubmitting(false);
           },
           error: (error: any) => {
@@ -450,3 +466,5 @@ export default function CertificationsClient({
     </>
   );
 }
+
+    

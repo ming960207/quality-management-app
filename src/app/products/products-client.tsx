@@ -36,7 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 import { uploadFile } from '@/lib/firebase-client-utils';
 import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 
 
 interface ProductsClientProps {
@@ -167,13 +167,12 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     
     const handleExport = () => {
         const dataToExport = filteredProducts.map(p => ({
-            '产品名称': p.name,
-            '产品型号': p.model,
-            '产品编码': p.code,
-            '类别': p.category,
-            '库存': p.inventory,
-            '图片URL': p.imageUrl,
-            '附件数量': p.attachments?.length || 0,
+            'id': p.id,
+            'name': p.name,
+            'model': p.model,
+            'code': p.code,
+            'category': p.category,
+            'inventory': p.inventory,
         }));
         exportToCsv(dataToExport, 'products.csv');
     };
@@ -194,15 +193,21 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         if (!file) return;
 
         setIsSubmitting(true);
+        let errorCount = 0;
+        let successCount = 0;
+
         Papa.parse(file, {
             header: true,
             skipEmptyLines: true,
-            complete: async (results) => {
-                const importedData = results.data as any[];
-                let successCount = 0;
-                let errorCount = 0;
-                
-                for (const [index, item] of importedData.entries()) {
+            step: async (results: ParseResult<any>, parser) => {
+                 if (errorCount > 0) {
+                    parser.abort();
+                    return;
+                }
+                const item = results.data;
+                const lineNumber = results.meta.cursor + 2;
+
+                try {
                     if (item.name && item.model && item.code && item.category && item.inventory) {
                         const result = await addProduct({
                             name: item.name,
@@ -217,23 +222,35 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         } else {
                             errorCount++;
                             toast({
-                                title: `导入失败于第 ${index + 2} 行`,
+                                title: `导入失败于第 ${lineNumber} 行`,
                                 description: result.error,
                                 variant: 'destructive',
                             });
-                            break; 
+                           parser.abort();
                         }
                     } else {
+                      if (Object.values(item).every(val => val === '' || val === null)) {
+                        return; // Skip empty line
+                      }
                       errorCount++;
                       toast({
-                        title: `导入失败于第 ${index + 2} 行`,
+                        title: `导入失败于第 ${lineNumber} 行`,
                         description: '缺少必要的列，请检查文件是否符合模板要求。',
                         variant: 'destructive',
                       });
-                      break;
+                      parser.abort();
                     }
+                } catch(err: any) {
+                    errorCount++;
+                    toast({
+                        title: `导入失败于第 ${lineNumber} 行`,
+                        description: err.message,
+                        variant: 'destructive',
+                    });
+                    parser.abort();
                 }
-                
+            },
+            complete: () => {
                 if (errorCount === 0) {
                      toast({
                         title: '导入成功',
@@ -241,7 +258,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     });
                     startTransition(() => router.refresh());
                 }
-                
                 setIsSubmitting(false);
             },
             error: (error: any) => {
@@ -411,3 +427,5 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     </>
   );
 }
+
+    

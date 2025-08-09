@@ -56,7 +56,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 
 
 interface SolutionsClientProps {
@@ -187,8 +187,7 @@ export default function SolutionsClient({
       const product = products.find(p => p.id === s.productId);
       return {
         '项目名称': s.projectName,
-        '产品名称': product?.name || 'N/A',
-        '产品型号': product?.model || 'N/A',
+        '产品ID': s.productId,
         '解决方案备注': s.notes,
         '更换配件清单': s.replacementParts,
         '状态': s.status,
@@ -213,15 +212,22 @@ export default function SolutionsClient({
     if (!file) return;
 
     setIsSubmitting(true);
+    let errorCount = 0;
+    let successCount = 0;
+    
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      complete: async (results) => {
-        const importedData = results.data as any[];
-        let successCount = 0;
-        let errorCount = 0;
-        
-        for (const [index, item] of importedData.entries()) {
+      step: async (results: ParseResult<any>, parser) => {
+        if (errorCount > 0) {
+            parser.abort();
+            return;
+        }
+
+        const item = results.data;
+        const lineNumber = results.meta.cursor + 2;
+
+        try {
             if (item.projectName && item.productId && item.status) {
                 const result = await addSolution({
                   projectName: item.projectName,
@@ -236,23 +242,35 @@ export default function SolutionsClient({
                 } else {
                     errorCount++;
                     toast({
-                        title: `导入失败于第 ${index + 2} 行`,
+                        title: `导入失败于第 ${lineNumber} 行`,
                         description: result.error,
                         variant: 'destructive',
                     });
-                    break;
+                    parser.abort();
                 }
             } else {
+                if (Object.values(item).every(val => val === '' || val === null)) {
+                    return; // Skip empty line
+                }
                 errorCount++;
                 toast({
-                    title: `导入失败于第 ${index + 2} 行`,
+                    title: `导入失败于第 ${lineNumber} 行`,
                     description: '缺少必要的列，请检查文件是否符合模板要求。',
                     variant: 'destructive',
                 });
-                break;
+                parser.abort();
             }
+        } catch(err: any) {
+            errorCount++;
+            toast({
+                title: `导入失败于第 ${lineNumber} 行`,
+                description: err.message,
+                variant: 'destructive',
+            });
+            parser.abort();
         }
-        
+      },
+      complete: () => {
         if (errorCount === 0) {
             toast({
                 title: '导入成功',
@@ -260,7 +278,6 @@ export default function SolutionsClient({
             });
             startTransition(() => router.refresh());
         }
-
         setIsSubmitting(false);
       },
       error: (error: any) => {
@@ -465,3 +482,5 @@ export default function SolutionsClient({
     </>
   );
 }
+
+    

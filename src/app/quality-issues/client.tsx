@@ -51,7 +51,7 @@ import {
 import { format } from 'date-fns';
 import ReworkClient from './rework-client';
 import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
-import Papa from 'papaparse';
+import Papa, { type ParseResult } from 'papaparse';
 
 
 interface QualityIssuesClientProps {
@@ -181,14 +181,12 @@ export default function QualityIssuesClient({
       const product = products.find(p => p.id === i.productId);
       return {
         '项目名称': i.projectName,
-        '产品名称': product?.name || 'N/A',
-        '产品型号': product?.model || 'N/A',
+        '产品ID': i.productId,
         '类型': i.type,
         '描述': i.description,
         '优先级': i.priority,
         '负责人': i.assignedTo,
         '状态': i.status,
-        '创建日期': i.createdDate,
       };
     });
     exportToCsv(dataToExport, `${type}_quality_issues.csv`);
@@ -212,15 +210,22 @@ export default function QualityIssuesClient({
     if (!file) return;
 
     setIsSubmitting(true);
+    let errorCount = 0;
+    let successCount = 0;
+
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      complete: async (results) => {
-        const importedData = results.data as any[];
-        let successCount = 0;
-        let errorCount = 0;
+      step: async (results: ParseResult<any>, parser) => {
+        if (errorCount > 0) {
+            parser.abort();
+            return;
+        }
 
-        for (const [index, item] of importedData.entries()) {
+        const item = results.data;
+        const lineNumber = results.meta.cursor + 2;
+
+        try {
             if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
                 const result = await addQualityIssue({
                   projectName: item.projectName,
@@ -237,23 +242,35 @@ export default function QualityIssuesClient({
                 } else {
                     errorCount++;
                     toast({
-                        title: `导入失败于第 ${index + 2} 行`,
+                        title: `导入失败于第 ${lineNumber} 行`,
                         description: result.error,
                         variant: 'destructive',
                     });
-                    break;
+                    parser.abort();
                 }
             } else {
+                if (Object.values(item).every(val => val === '' || val === null)) {
+                    return; // Skip empty line
+                }
                 errorCount++;
                 toast({
-                    title: `导入失败于第 ${index + 2} 行`,
+                    title: `导入失败于第 ${lineNumber} 行`,
                     description: '缺少必要的列，请检查文件是否符合模板要求。',
                     variant: 'destructive',
                 });
-                break;
+                parser.abort();
             }
+        } catch(err: any) {
+            errorCount++;
+            toast({
+                title: `导入失败于第 ${lineNumber} 行`,
+                description: err.message,
+                variant: 'destructive',
+            });
+            parser.abort();
         }
-        
+      },
+      complete: () => {
         if (errorCount === 0) {
             toast({
                 title: '导入成功',
@@ -261,7 +278,6 @@ export default function QualityIssuesClient({
             });
             startTransition(() => router.refresh());
         }
-
         setIsSubmitting(false);
       },
       error: (error: any) => {
@@ -509,3 +525,5 @@ export default function QualityIssuesClient({
     </>
   );
 }
+
+    
