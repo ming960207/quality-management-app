@@ -24,8 +24,8 @@ export const kpiData: Kpi[] = [
     trend: { direction: 'up', label: '比上月多1个' },
   },
   {
-    title: '已完善产品资料',
-    value: '5',
+    title: '送检认证完成数量/剩余数量',
+    value: '5 / 2',
     icon: FileCheck,
     trend: { direction: 'stable', label: '与上月持平' },
   },
