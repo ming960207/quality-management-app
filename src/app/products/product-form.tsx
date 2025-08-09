@@ -36,7 +36,6 @@ import Image from "next/image";
 import { Paperclip, PlusCircle, Trash2, X, File as FileIcon, Upload } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const attachmentSchema = z.object({
@@ -55,7 +54,6 @@ const productSchema = z.object({
   imageUrl: z.string().url("图片 URL 无效").optional().or(z.literal('')),
   imageFile: z
     .any()
-    .refine((files) => !files?.[0] || files?.[0]?.size <= MAX_FILE_SIZE, `文件大小不能超过 5MB.`)
     .refine(
       (files) => !files?.[0] || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
       "只支持 .jpg, .jpeg, .png 和 .webp 格式。"
@@ -100,6 +98,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
       if (product) {
         form.reset({
           ...product,
+          imageFile: undefined,
+          attachmentFiles: undefined,
           attachments: product.attachments || [],
         });
         if(product.imageUrl) {
@@ -115,6 +115,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
           category: "自研",
           inventory: 0,
           imageUrl: "",
+          imageFile: undefined,
+          attachmentFiles: undefined,
           attachments: [],
         });
         setImagePreview(null);
@@ -156,7 +158,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                 <FormField
                     control={form.control}
                     name="imageFile"
-                    render={({ field }) => (
+                    render={({ field: { onChange, value, ...rest } }) => (
                         <FormItem className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4">
                             <FormLabel htmlFor="image-upload" className="w-full cursor-pointer">
                                 <div className="flex flex-col items-center gap-2">
@@ -185,11 +187,15 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                                 type="file" 
                                 className="sr-only"
                                 accept="image/*"
-                                onChange={(e) => field.onChange(e.target.files)}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  onChange(file ? [file] : []);
+                                }}
+                                {...rest}
                                 />
                             </FormControl>
                              <FormDescription className="text-xs text-center">
-                                支持 PNG, JPG, WEBP. 最大 5MB.
+                                支持 PNG, JPG, WEBP 格式。
                             </FormDescription>
                             <FormMessage />
                         </FormItem>
