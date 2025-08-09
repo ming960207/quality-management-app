@@ -126,10 +126,10 @@ export default function RootLayout({
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="送检认证">
+                    <SidebarMenuButton asChild tooltip="送检认证台账">
                       <Link href="/certifications">
                         <FileBadge />
-                        <span>送检认证</span>
+                        <span>送检认证台账</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -270,5 +270,7 @@ export default function RootLayout({
     
 
 
+
+    
 
     
