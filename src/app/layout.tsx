@@ -1,3 +1,6 @@
+
+"use client";
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -38,18 +41,45 @@ import { notifications } from '@/lib/placeholder-data';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ThemeProvider } from '@/components/theme-provider';
+import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 
-export const metadata: Metadata = {
-  title: '理工光科质量工作台',
-  description:
-    '一个为质量保证工程师打造的个人工作网站，旨在提高效率、知识管理和协作。',
-};
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const storedLogoUrl = localStorage.getItem('logoUrl');
+    if (storedLogoUrl) {
+      setLogoUrl(storedLogoUrl);
+    }
+    
+    const handleStorageChange = () => {
+      const newLogoUrl = localStorage.getItem('logoUrl');
+      setLogoUrl(newLogoUrl);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    // Listen for custom event
+    window.addEventListener('logoChanged', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('logoChanged', handleStorageChange);
+    };
+  }, []);
+
+  // Metadata can't be in a client component, but we can manage the title dynamically if needed.
+  // For now, we'll keep the static metadata approach and just handle the dynamic parts.
+  // We'll set the title via useEffect to avoid conflicts.
+  useEffect(() => {
+    document.title = '理工光科质量工作台';
+  }, []);
+
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -66,8 +96,12 @@ export default function RootLayout({
             <Sidebar collapsible="icon">
               <SidebarHeader>
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" className="h-10 w-10 text-primary">
-                    <Icons.logo className="h-6 w-6" />
+                  <Button variant="ghost" size="icon" className="h-10 w-10">
+                    {logoUrl ? (
+                      <Image src={logoUrl} alt="App Logo" width={24} height={24} className="rounded-sm object-contain" />
+                    ) : (
+                      <Icons.logo className="h-6 w-6 text-primary" />
+                    )}
                   </Button>
                   <h1 className="text-lg font-semibold tracking-tighter">理工光科质量工作台</h1>
                 </div>

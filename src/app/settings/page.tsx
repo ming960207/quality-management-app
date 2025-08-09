@@ -1,5 +1,7 @@
+
 "use client"
 
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -33,9 +35,29 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { useTheme } from "next-themes";
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SettingsPage() {
   const { setTheme, theme } = useTheme();
+  const { toast } = useToast();
+  const [logoUrl, setLogoUrl] = useState('');
+
+  useEffect(() => {
+    const storedLogoUrl = localStorage.getItem('logoUrl');
+    if (storedLogoUrl) {
+      setLogoUrl(storedLogoUrl);
+    }
+  }, []);
+
+  const handleSaveLogo = () => {
+    localStorage.setItem('logoUrl', logoUrl);
+    // Dispatch a custom event to notify other components like the layout
+    window.dispatchEvent(new Event('logoChanged'));
+    toast({
+      title: "Logo 已保存",
+      description: "新的 Logo 将会显示在左上角。",
+    });
+  };
 
   return (
     <Tabs defaultValue="profile" className="space-y-6">
@@ -89,49 +111,68 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle>外观</CardTitle>
             <CardDescription>
-              自定义应用的外观。选择一个主题。
+              自定义应用的外观。选择一个主题或提供一个 Logo URL。
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <RadioGroup
-              defaultValue={theme}
-              onValueChange={setTheme}
-              className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
-            >
-              <Label className="relative cursor-pointer rounded-lg border p-4">
-                <RadioGroupItem value="light" id="light" className="peer sr-only" />
-                <span className="flex items-center justify-between">
-                  <span>亮色</span>
-                  <div className="flex -space-x-2 overflow-hidden">
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-200" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-400" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-600" />
-                  </div>
-                </span>
-              </Label>
-               <Label className="relative cursor-pointer rounded-lg border p-4">
-                <RadioGroupItem value="dark" id="dark" className="peer sr-only" />
-                <span className="flex items-center justify-between">
-                  <span>暗色</span>
-                   <div className="flex -space-x-2 overflow-hidden">
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-500" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-700" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-900" />
-                  </div>
-                </span>
-              </Label>
-              <Label className="relative cursor-pointer rounded-lg border p-4">
-                <RadioGroupItem value="stone" id="stone" className="peer sr-only" />
-                 <span className="flex items-center justify-between">
-                  <span>石色</span>
-                  <div className="flex -space-x-2 overflow-hidden">
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-200" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-400" />
-                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-600" />
-                  </div>
-                </span>
-              </Label>
-            </RadioGroup>
+          <CardContent className="space-y-6">
+            <div>
+              <Label className="font-medium">主题</Label>
+              <RadioGroup
+                defaultValue={theme}
+                onValueChange={setTheme}
+                className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
+              >
+                <Label className="relative cursor-pointer rounded-lg border p-4">
+                  <RadioGroupItem value="light" id="light" className="peer sr-only" />
+                  <span className="flex items-center justify-between">
+                    <span>亮色</span>
+                    <div className="flex -space-x-2 overflow-hidden">
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-200" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-400" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-600" />
+                    </div>
+                  </span>
+                </Label>
+                 <Label className="relative cursor-pointer rounded-lg border p-4">
+                  <RadioGroupItem value="dark" id="dark" className="peer sr-only" />
+                  <span className="flex items-center justify-between">
+                    <span>暗色</span>
+                     <div className="flex -space-x-2 overflow-hidden">
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-500" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-700" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-900" />
+                    </div>
+                  </span>
+                </Label>
+                <Label className="relative cursor-pointer rounded-lg border p-4">
+                  <RadioGroupItem value="stone" id="stone" className="peer sr-only" />
+                   <span className="flex items-center justify-between">
+                    <span>石色</span>
+                    <div className="flex -space-x-2 overflow-hidden">
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-200" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-400" />
+                      <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-600" />
+                    </div>
+                  </span>
+                </Label>
+              </RadioGroup>
+            </div>
+            <Separator />
+            <div className="space-y-2">
+              <Label htmlFor="logo-url" className="font-medium">Logo URL</Label>
+              <p className="text-xs text-muted-foreground">
+                输入一个公开可访问的图片 URL 作为应用的 Logo。
+              </p>
+              <div className="flex items-center gap-2">
+                <Input 
+                  id="logo-url" 
+                  placeholder="https://example.com/logo.png" 
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                />
+                <Button onClick={handleSaveLogo}>保存</Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </TabsContent>
