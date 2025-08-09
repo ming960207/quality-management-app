@@ -123,9 +123,6 @@ export interface Product {
     bomStatus: '已审核' | '设计中' | '待审核';
     processStatus: '已发布' | '草稿';
     materialCode?: string;
-    imageUrl?: string | null;
-    attachmentUrl?: string | null;
-    bomUrl?: string | null;
 }
 
 export const products: Product[] = [

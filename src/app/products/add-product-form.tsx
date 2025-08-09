@@ -33,7 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { addProduct } from './actions';
+// import { addProduct } from './actions';
 
 const productSchema = z.object({
   name: z.string().min(1, '产品名称不能为空'),
@@ -69,31 +69,31 @@ export default function AddProductForm() {
   const onSubmit = async (data: ProductFormValues) => {
     setIsSubmitting(true);
     try {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value instanceof FileList) {
-          if (value.length > 0) {
-            formData.append(key, value[0]);
-          }
-        } else if (value !== undefined && value !== null) {
-          formData.append(key, String(value));
-        }
-      });
+      // const formData = new FormData();
+      // Object.entries(data).forEach(([key, value]) => {
+      //   if (value instanceof FileList) {
+      //     if (value.length > 0) {
+      //       formData.append(key, value[0]);
+      //     }
+      //   } else if (value !== undefined && value !== null) {
+      //     formData.append(key, String(value));
+      //   }
+      // });
       
-      await addProduct(formData);
+      // await addProduct(formData);
       
       toast({
-        title: '产品已添加',
-        description: `产品 "${data.name}" 已成功创建。`,
+        title: '功能正在开发中',
+        description: `该功能暂未连接到数据库。`,
       });
-      form.reset();
-      setOpen(false);
+      // form.reset();
+      // setOpen(false);
     } catch (error) {
        console.error(error);
       toast({
         variant: 'destructive',
         title: '添加失败',
-        description: '无法将产品添加到数据库，请稍后重试。',
+        description: '这是一个演示错误。',
       });
     } finally {
       setIsSubmitting(false);
