@@ -116,7 +116,27 @@ export default function DashboardCharts() {
                <XAxis type="number" />
               <ChartTooltip
                 cursor={false}
-                content={<ChartTooltipContent />}
+                content={
+                  <ChartTooltipContent
+                    formatter={(value, name, payload) => {
+                      const item = payload.payload as (typeof productionReworkData)[number];
+                      if (name === 'reworked' && item) {
+                        const reworkRate = ((item.reworked / item.produced) * 100).toFixed(2);
+                        return (
+                          <div className="flex flex-col">
+                            <span>{`生产: ${item.produced}`}</span>
+                            <span>{`返修: ${item.reworked}`}</span>
+                            <span className="mt-1 font-bold">{`返修率: ${reworkRate}%`}</span>
+                          </div>
+                        );
+                      }
+                       if (name === 'produced') {
+                         return `生产: ${value}`
+                       }
+                      return `${name}: ${value}`;
+                    }}
+                  />
+                }
               />
                <ChartLegend content={<ChartLegendContent />} />
               <Bar dataKey="produced" fill="var(--color-produced)" radius={4} />
