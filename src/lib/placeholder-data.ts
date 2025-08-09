@@ -1,4 +1,4 @@
-import { Target, CheckCircle, AlertTriangle, GanttChart, type LucideIcon } from 'lucide-react';
+import { CheckCircle, ListTodo, FileCheck, Lightbulb, type LucideIcon } from 'lucide-react';
 
 export interface Kpi {
   title: string;
@@ -12,28 +12,28 @@ export interface Kpi {
 
 export const kpiData: Kpi[] = [
   {
-    title: 'FPY (首次通过率)',
-    value: '98.5%',
-    icon: Target,
-    trend: { direction: 'up', label: '比上月增长1.2%' },
+    title: '已完成任务工单',
+    value: '12',
+    icon: ListTodo,
+    trend: { direction: 'up', label: '比上月多2个' },
   },
   {
-    title: '过程能力 (Cpk)',
-    value: '1.42',
+    title: '已解决质量问题',
+    value: '8',
     icon: CheckCircle,
-    trend: { direction: 'up', label: '比上季度增加0.05' },
+    trend: { direction: 'up', label: '比上月多1个' },
   },
   {
-    title: '未关闭的NC报告',
-    value: '3',
-    icon: AlertTriangle,
-    trend: { direction: 'down', label: '比上周减少2' },
-  },
-  {
-    title: '进行中的认证',
+    title: '已完善产品资料',
     value: '5',
-    icon: GanttChart,
-    trend: { direction: 'stable', label: '进行中' },
+    icon: FileCheck,
+    trend: { direction: 'stable', label: '与上月持平' },
+  },
+  {
+    title: '已提供解决方案',
+    value: '3',
+    icon: Lightbulb,
+    trend: { direction: 'up', label: '比上月多1个' },
   },
 ];
 
