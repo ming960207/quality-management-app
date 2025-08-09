@@ -31,6 +31,9 @@ import {
 } from "@/components/ui/select";
 import type { Product } from "@/lib/placeholder-data";
 import { useEffect } from "react";
+import Image from "next/image";
+
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const productSchema = z.object({
   name: z.string().min(1, "产品名称不能为空"),
@@ -40,9 +43,15 @@ const productSchema = z.object({
     errorMap: () => ({ message: "必须选择一个类别" }),
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
-  imageUrl: z.string().url("请输入有效的图片URL").optional().or(z.literal('')),
-  processChartUrl: z.string().url("请输入有效的URL").optional().or(z.literal('')),
-  bomUrl: z.string().url("请输入有效的URL").optional().or(z.literal('')),
+  imageUrl: z.string().optional(),
+  imageFile: z
+    .any()
+    .refine((files) => !files || files?.length === 0 || files?.[0]?.size <= 5000000, `最大图片大小为 5MB.`)
+    .refine(
+      (files) => !files || files?.length === 0 || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+      "只接受 .jpg, .jpeg, .png 和 .webp 格式的图片"
+    )
+    .optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;
@@ -52,9 +61,10 @@ interface ProductFormProps {
   onOpenChange: (isOpen: boolean) => void;
   onSubmit: (values: ProductFormValues) => void;
   product: Product | null;
+  isSubmitting: boolean;
 }
 
-export function ProductForm({ isOpen, onOpenChange, onSubmit, product }: ProductFormProps) {
+export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitting }: ProductFormProps) {
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -64,10 +74,10 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product }: Product
       category: "自研",
       inventory: 0,
       imageUrl: "",
-      processChartUrl: "",
-      bomUrl: "",
     },
   });
+
+  const imageFileRef = form.register("imageFile");
 
   useEffect(() => {
     if (product) {
@@ -80,13 +90,18 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product }: Product
         category: "自研",
         inventory: 0,
         imageUrl: "",
-        processChartUrl: "",
-        bomUrl: "",
+        imageFile: undefined,
       });
     }
   }, [product, form]);
 
   const isEditMode = !!product;
+  const watchImageFile = form.watch("imageFile");
+  const existingImageUrl = form.watch("imageUrl");
+
+  const previewUrl = watchImageFile?.[0]
+    ? URL.createObjectURL(watchImageFile[0])
+    : existingImageUrl;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -99,6 +114,31 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product }: Product
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="imageFile"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>产品图片</FormLabel>
+                   <div className="flex items-center gap-4">
+                     {previewUrl && (
+                        <Image
+                            src={previewUrl}
+                            alt="Product preview"
+                            width={64}
+                            height={64}
+                            className="rounded-md object-cover aspect-square"
+                            data-ai-hint="product image"
+                        />
+                     )}
+                     <FormControl>
+                        <Input type="file" {...imageFileRef} />
+                     </FormControl>
+                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="name"
@@ -172,21 +212,10 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product }: Product
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="imageUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>产品图片 URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <DialogFooter>
-              <Button type="submit">保存</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? '保存中...' : '保存'}
+                </Button>
             </DialogFooter>
           </form>
         </Form>

@@ -1,15 +1,15 @@
 
 'use server';
 
-import { db } from '@/lib/firebase-admin';
+import { db, storage } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
+import { v4 as uuidv4 } from 'uuid';
 
 export async function getProducts(): Promise<Product[]> {
   try {
     const snapshot = await db.collection('products').orderBy('name').get();
     if (snapshot.empty) {
-      console.log('No products found in Firestore.');
       return [];
     }
     const products: Product[] = [];
@@ -19,19 +19,23 @@ export async function getProducts(): Promise<Product[]> {
     return products;
   } catch (error) {
     console.error("Error getting products: ", error);
-    // In a real app, you might want to throw the error or handle it differently
     return [];
   }
 }
 
-export async function addProduct(productData: Omit<Product, 'id' | 'attachments'>) {
+// Omit 'id' and 'attachments', and make imageUrl optional for the input type
+type ProductInput = Omit<Product, 'id' | 'attachments' | 'imageUrl'> & {
+    imageUrl?: string;
+};
+
+export async function addProduct(productData: ProductInput) {
     try {
         const docRef = await db.collection('products').add({
             ...productData,
             attachments: [], // Start with empty attachments
         });
         console.log("Document written with ID: ", docRef.id);
-        revalidatePath('/products'); // Revalidate the products page to show the new product
+        revalidatePath('/products');
         return { success: true, id: docRef.id };
     } catch (error) {
         console.error("Error adding document: ", error);
@@ -39,7 +43,7 @@ export async function addProduct(productData: Omit<Product, 'id' | 'attachments'
     }
 }
 
-export async function updateProduct(id: string, productData: Omit<Product, 'id' | 'attachments'>) {
+export async function updateProduct(id: string, productData: ProductInput) {
     try {
         const productRef = db.collection('products').doc(id);
         await productRef.update(productData);
@@ -61,5 +65,35 @@ export async function deleteProduct(id: string) {
     } catch (error) {
         console.error("Error deleting document: ", error);
         return { success: false, error: "Failed to delete product" };
+    }
+}
+
+
+export async function uploadFile(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
+    try {
+        const file = formData.get('file') as File | null;
+        if (!file) {
+            return { success: false, error: 'No file provided.' };
+        }
+
+        const fileBuffer = Buffer.from(await file.arrayBuffer());
+        const fileExtension = file.name.split('.').pop();
+        const fileName = `${uuidv4()}.${fileExtension}`;
+        const bucketFile = storage.file(`product-images/${fileName}`);
+
+        await bucketFile.save(fileBuffer, {
+            metadata: {
+                contentType: file.type,
+            },
+        });
+
+        // Make the file public and get the URL
+        await bucketFile.makePublic();
+        const publicUrl = bucketFile.publicUrl();
+
+        return { success: true, url: publicUrl };
+    } catch (error) {
+        console.error('Error uploading file:', error);
+        return { success: false, error: 'Failed to upload file.' };
     }
 }

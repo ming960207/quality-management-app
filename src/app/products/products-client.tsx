@@ -32,7 +32,7 @@ import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2, Edi
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
-import { addProduct, updateProduct, deleteProduct } from './actions';
+import { addProduct, updateProduct, deleteProduct, uploadFile } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 
@@ -43,6 +43,7 @@ interface ProductsClientProps {
 export default function ProductsClient({ initialProducts }: ProductsClientProps) {
     const [products, setProducts] = useState<Product[]>(initialProducts);
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const { toast } = useToast();
@@ -59,23 +60,54 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     }
 
     const handleFormSubmit = async (values: ProductFormValues) => {
-        const result = selectedProduct
-            ? await updateProduct(selectedProduct.id, values)
-            : await addProduct(values);
+        setIsSubmitting(true);
+        let imageUrl = selectedProduct?.imageUrl;
 
-        if (result.success) {
-            toast({
-                title: selectedProduct ? "产品已更新" : "产品已添加",
-                description: `产品 "${values.name}" 已成功保存。`,
-            });
-            setIsFormOpen(false);
-            router.refresh(); // Refresh server components
-        } else {
-            toast({
+        try {
+            // Check if a new file is uploaded
+            if (values.imageFile && values.imageFile.length > 0) {
+                const formData = new FormData();
+                formData.append('file', values.imageFile[0]);
+                const uploadResult = await uploadFile(formData);
+
+                if (uploadResult.success && uploadResult.url) {
+                    imageUrl = uploadResult.url;
+                } else {
+                    throw new Error(uploadResult.error || '图片上传失败');
+                }
+            }
+
+            const productData = {
+                name: values.name,
+                model: values.model,
+                code: values.code,
+                category: values.category,
+                inventory: values.inventory,
+                imageUrl: imageUrl,
+            };
+
+            const result = selectedProduct
+                ? await updateProduct(selectedProduct.id, productData)
+                : await addProduct(productData);
+
+            if (result.success) {
+                toast({
+                    title: selectedProduct ? "产品已更新" : "产品已添加",
+                    description: `产品 "${values.name}" 已成功保存。`,
+                });
+                setIsFormOpen(false);
+                router.refresh(); // Refresh server components
+            } else {
+                throw new Error(result.error || '操作失败');
+            }
+        } catch (error: any) {
+             toast({
                 title: "操作失败",
-                description: result.error,
+                description: error.message,
                 variant: "destructive",
             });
+        } finally {
+            setIsSubmitting(false);
         }
     };
     
@@ -108,6 +140,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         product={selectedProduct}
+        isSubmitting={isSubmitting}
       />
       <DeleteConfirmationDialog
         isOpen={isDeleteDialogOpen}
