@@ -23,6 +23,7 @@ import {
   ClipboardCheck,
   Package,
   ListTodo,
+  FileBadge,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -94,6 +95,14 @@ export default function RootLayout({
                       <Link href="/work-orders">
                         <ListTodo />
                         <span>任务工单</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="送检认证">
+                      <Link href="/certifications">
+                        <FileBadge />
+                        <span>送检认证</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

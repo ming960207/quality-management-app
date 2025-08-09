@@ -1,4 +1,4 @@
-import { CheckCircle, ListTodo, FileCheck, Lightbulb, type LucideIcon } from 'lucide-react';
+import { CheckCircle, ListTodo, FileCheck, Lightbulb, FileBadge, type LucideIcon } from 'lucide-react';
 
 export interface Kpi {
   title: string;
@@ -26,7 +26,7 @@ export const kpiData: Kpi[] = [
   {
     title: '送检认证 (完成/总数)',
     value: '5 / 7',
-    icon: FileCheck,
+    icon: FileBadge,
     trend: { direction: 'stable', label: '与上月持平' },
   },
   {
@@ -131,4 +131,11 @@ export const announcements = [
     { id: 1, title: '系统维护通知', content: '质量管理系统将于本周五晚22:00进行升级，预计影响2小时。' },
     { id: 2, title: '新版控制计划发布', content: 'X-45型产品的新版（v1.6）控制计划已生效，请相关人员查阅。' },
     { id: 3, title: '季度质量会议', content: '第三季度质量会议定于下周一上午9:30在301会议室举行。' },
+];
+
+export const certifications = [
+    { id: 'CERT-001', product: 'X-45型传感器', certificationType: 'CE认证', issuingBody: 'TÜV Rheinland', status: '进行中', applicationDate: '2024-05-10', expectedCompletionDate: '2024-08-10' },
+    { id: 'CERT-002', product: 'Z-99型控制器', certificationType: 'FCC认证', issuingBody: 'UL Solutions', status: '已完成', applicationDate: '2024-03-01', expectedCompletionDate: '2024-06-15' },
+    { id: 'CERT-003', product: 'A-1部件', certificationType: 'RoHS符合性', issuingBody: 'SGS', status: '已完成', applicationDate: '2024-06-20', expectedCompletionDate: '2024-07-05' },
+    { id: 'CERT-004', product: 'X-45型传感器', certificationType: 'UKCA认证', issuingBody: 'BSI Group', status: '待提交', applicationDate: '2024-07-15', expectedCompletionDate: '2024-10-15' },
 ];
