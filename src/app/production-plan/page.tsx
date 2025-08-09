@@ -1,10 +1,15 @@
-
-
-import { productionPlans, products } from '@/lib/placeholder-data';
+import { getProducts } from '@/app/products/actions';
+import { getProductionPlans } from './actions';
 import ProductionPlanClient from './client';
 
-export default function ProductionPlanPage() {
+export default async function ProductionPlanPage() {
+  const initialPlans = await getProductionPlans();
+  const initialProducts = await getProducts();
+
   return (
-    <ProductionPlanClient initialPlans={productionPlans} products={products} />
+    <ProductionPlanClient
+      initialPlans={initialPlans}
+      initialProducts={initialProducts}
+    />
   );
 }

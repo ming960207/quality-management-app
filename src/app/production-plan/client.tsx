@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +21,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ProductionPlan, Product } from '@/lib/placeholder-data';
-import { updateInventory } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import {
   Tooltip,
@@ -39,51 +38,171 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getWeek } from 'date-fns';
+import { useRouter } from 'next/navigation';
+import { ProductionPlanForm, type ProductionPlanFormValues } from './form';
+import { addProductionPlan, updateProductionPlan, deleteProductionPlan, updatePlanStatus } from './actions';
+import { DeleteConfirmationDialog } from '../products/delete-dialog';
+import { updateProduct } from '../products/actions';
+
 
 interface ProductionPlanClientProps {
   initialPlans: ProductionPlan[];
-  products: Product[];
+  initialProducts: Product[];
 }
 
 function getCurrentWeekId() {
   const now = new Date();
-  // The getWeek function in date-fns might have different options for the start of the week.
-  // We'll use a simple configuration. ISO week format is YYYY-Www.
-  const week = getWeek(now, { weekStartsOn: 1 }); // weekStartsOn: 1 for Monday
+  const week = getWeek(now, { weekStartsOn: 1 });
   return `${now.getFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-function ProductionPlanClient({ initialPlans, products: initialProducts }: ProductionPlanClientProps) {
+function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanClientProps) {
   const [plans, setPlans] = useState<ProductionPlan[]>(initialPlans);
-  const [filteredPlans, setFilteredPlans] = useState<ProductionPlan[]>([]);
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [filteredPlans, setFilteredPlans] = useState<ProductionPlan[]>([]);
   const [timeFilter, setTimeFilter] = useState<string>(getCurrentWeekId());
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<ProductionPlan | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
   const { toast } = useToast();
+  const router = useRouter();
+  
+  useEffect(() => {
+    setPlans(initialPlans);
+  }, [initialPlans]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
 
   useEffect(() => {
     let newFilteredPlans = plans;
+
     if (timeFilter !== 'all') {
-      newFilteredPlans = plans.filter(plan => plan.week === timeFilter);
+      newFilteredPlans = newFilteredPlans.filter(plan => plan.week === timeFilter);
     }
+
+    if (searchQuery) {
+        const lowerCaseQuery = searchQuery.toLowerCase();
+        newFilteredPlans = newFilteredPlans.filter(plan => {
+            const product = products.find(p => p.id === plan.productId);
+            return plan.projectName.toLowerCase().includes(lowerCaseQuery) ||
+                   (product && product.name.toLowerCase().includes(lowerCaseQuery));
+        });
+    }
+
     setFilteredPlans(newFilteredPlans);
-  }, [timeFilter, plans]);
+  }, [timeFilter, plans, searchQuery, products]);
 
-  const handleCompletePlan = (projectName: string, productId: string, producedQuantity: number) => {
-    const updatedProducts = updateInventory(products, productId, producedQuantity);
-    setProducts(updatedProducts);
-
-    const updatedPlans = plans.map((plan) =>
-      plan.projectName === projectName ? { ...plan, status: '已完成', actualQuantity: producedQuantity } : plan
-    );
-    setPlans(updatedPlans);
-
-    const updatedProduct = updatedProducts.find(p => p.id === productId);
-
-    toast({
-      title: '生产计划已完成并发货',
-      description: `产品 ${updatedProduct?.name} 的库存已扣减，当前库存为 ${updatedProduct?.inventory}。`,
-    });
+  const handleOpenForm = (plan: ProductionPlan | null = null) => {
+    setSelectedPlan(plan);
+    setIsFormOpen(true);
   };
+
+  const handleOpenDeleteDialog = (plan: ProductionPlan) => {
+    setSelectedPlan(plan);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleFormSubmit = async (values: ProductionPlanFormValues) => {
+    setIsSubmitting(true);
+    try {
+      const result = selectedPlan
+        ? await updateProductionPlan(selectedPlan.id, values)
+        : await addProductionPlan(values);
+
+      if (result.success) {
+        toast({
+          title: selectedPlan ? "计划已更新" : "计划已添加",
+          description: `生产计划 "${values.projectName}" 已成功保存。`,
+        });
+        setIsFormOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '操作失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: "操作失败",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedPlan) return;
+    setIsSubmitting(true);
+    try {
+      const result = await deleteProductionPlan(selectedPlan.id);
+      if (result.success) {
+        toast({
+          title: "计划已删除",
+          description: `生产计划 "${selectedPlan.projectName}" 已被删除。`,
+        });
+        setIsDeleteDialogOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || "删除失败");
+      }
+    } catch (error: any) {
+      toast({
+        title: "删除失败",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedPlan(null);
+    }
+  };
+  
+  const handleCompletePlan = async (plan: ProductionPlan) => {
+    const product = products.find(p => p.id === plan.productId);
+    if (!product) {
+      toast({ title: '错误', description: '找不到关联的产品。', variant: 'destructive' });
+      return;
+    }
+    
+    if (product.inventory < plan.plannedQuantity) {
+        toast({ title: '库存不足', description: `产品 ${product.name} 库存 (${product.inventory}) 不足以完成此计划 (${plan.plannedQuantity})。`, variant: 'destructive' });
+        return;
+    }
+
+    setIsSubmitting(true);
+    try {
+        const statusResult = await updatePlanStatus(plan.id, '已完成', plan.plannedQuantity);
+        if (!statusResult.success) throw new Error(statusResult.error || '更新计划状态失败');
+        
+        const inventoryResult = await updateProduct(product.id, { inventory: product.inventory - plan.plannedQuantity });
+        if (!inventoryResult.success) throw new Error(inventoryResult.error || '更新产品库存失败');
+
+        toast({
+            title: '生产计划已完成并发货',
+            description: `产品 ${product.name} 的库存已扣减，当前库存为 ${product.inventory - plan.plannedQuantity}。`,
+        });
+        startTransition(() => router.refresh());
+
+    } catch(error: any) {
+        toast({
+            title: "操作失败",
+            description: error.message,
+            variant: "destructive",
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
 
   const getProgress = (plan: ProductionPlan) => {
     if (plan.status === '已完成') return 100;
@@ -93,189 +212,178 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
   };
 
   const handleImport = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.csv';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        alert(`已选择文件: ${file.name}. 后续将实现文件解析与导入功能。`);
-      }
-    };
-    input.click();
+    alert('导入功能正在开发中。');
   };
 
   const handleExport = () => {
-    const headers = ["项目名称", "产品名称", "产品型号", "要求生产数量", "特殊备注"];
-    
-    // Use filteredPlans for export
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + headers.join(",") + "\n"
-      + filteredPlans.map(plan => {
-          const product = products.find(p => p.id === plan.productId);
-          return [
-            `"${plan.projectName}"`,
-            `"${product?.name || ''}"`,
-            `"${product?.model || ''}"`,
-            plan.plannedQuantity,
-            `"${plan.specialNotes || ''}"`
-          ].join(",");
-        }).join("\n");
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `生产计划-${timeFilter}-${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    toast({
-      title: "导出成功",
-      description: "已筛选的生产计划已成功导出为 CSV 文件。",
-    });
+     alert('导出功能正在开发中。');
   };
 
   const allWeeks = [...new Set(initialPlans.map(p => p.week))].sort();
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>生产计划</CardTitle>
-            <CardDescription>
-              维护每周生产计划并更新产品库存。
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:flex-initial">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="搜索计划..."
-                className="pl-8 sm:w-64"
-              />
+    <>
+      <ProductionPlanForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
+        plan={selectedPlan}
+        products={products}
+        isSubmitting={isSubmitting || isPending}
+      />
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        productName={`生产计划 "${selectedPlan?.projectName || ''}"`}
+      />
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>生产计划</CardTitle>
+              <CardDescription>
+                维护每周生产计划并更新产品库存。
+              </CardDescription>
             </div>
-             <div className="flex gap-2">
-               <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="w-40">
-                  <Calendar className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder="选择时间" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allWeeks.map(week => (
-                     <SelectItem key={week} value={week}>{week.replace('-W', '年第')}周</SelectItem>
-                  ))}
-                  <SelectItem value="all">所有计划</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="搜索项目或产品..."
+                  className="pl-8 sm:w-64"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Select value={timeFilter} onValueChange={setTimeFilter}>
+                  <SelectTrigger className="w-40">
+                    <Calendar className="mr-2 h-4 w-4" />
+                    <SelectValue placeholder="选择时间" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allWeeks.map(week => (
+                      <SelectItem key={week} value={week}>{week.replace('-W', '年第')}周</SelectItem>
+                    ))}
+                    <SelectItem value="all">所有计划</SelectItem>
+                  </SelectContent>
+                </Select>
 
-              <Button variant="outline" onClick={handleImport}>
-                <Upload className="mr-2 h-4 w-4" />
-                导入
-              </Button>
-               <Button variant="outline" onClick={handleExport}>
-                 <Download className="mr-2 h-4 w-4" />
-                 导出
-               </Button>
-              <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                新计划
-              </Button>
+                <Button variant="outline" onClick={handleImport}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  导入
+                </Button>
+                <Button variant="outline" onClick={handleExport}>
+                  <Download className="mr-2 h-4 w-4" />
+                  导出
+                </Button>
+                <Button onClick={() => handleOpenForm()}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  新计划
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>项目名称</TableHead>
-                <TableHead>产品名称/型号</TableHead>
-                <TableHead>计划数量</TableHead>
-                <TableHead>特殊备注</TableHead>
-                <TableHead>进度</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead>
-                  <span className="sr-only">操作</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPlans.map((plan) => {
-                const product = products.find(p => p.id === plan.productId);
-                return (
-                  <TableRow key={plan.projectName}>
-                    <TableCell className="font-medium">{plan.projectName}</TableCell>
-                    <TableCell>
-                      <div>{product?.name}</div>
-                      <div className="text-sm text-muted-foreground">{product?.model}</div>
-                    </TableCell>
-                    <TableCell>{plan.plannedQuantity}</TableCell>
-                    <TableCell>
-                      {plan.specialNotes && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger className="cursor-default">
-                              <span className="max-w-xs truncate block">{plan.specialNotes}</span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="max-w-sm">{plan.specialNotes}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Progress value={getProgress(plan)} className="w-24" />
-                        <span className="text-xs text-muted-foreground">{getProgress(plan).toFixed(0)}%</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          plan.status === '已完成'
-                            ? 'default'
-                            : plan.status === '进行中'
-                            ? 'secondary'
-                            : 'outline'
-                        }
-                        className={plan.status === '已完成' ? 'bg-green-600' : ''}
-                      >
-                        {plan.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">切换菜单</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleCompletePlan(plan.projectName, plan.productId, plan.plannedQuantity)}
-                            disabled={plan.status === '已完成'}
-                          >
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            完成并发货
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>编辑</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>项目名称</TableHead>
+                  <TableHead>产品名称/型号</TableHead>
+                  <TableHead>计划数量</TableHead>
+                  <TableHead>特殊备注</TableHead>
+                  <TableHead>进度</TableHead>
+                  <TableHead>状态</TableHead>
+                  <TableHead>
+                    <span className="sr-only">操作</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredPlans.map((plan) => {
+                  const product = products.find(p => p.id === plan.productId);
+                  return (
+                    <TableRow key={plan.id}>
+                      <TableCell className="font-medium">{plan.projectName}</TableCell>
+                      <TableCell>
+                        <div>{product?.name}</div>
+                        <div className="text-sm text-muted-foreground">{product?.model}</div>
+                      </TableCell>
+                      <TableCell>{plan.plannedQuantity}</TableCell>
+                      <TableCell>
+                        {plan.specialNotes && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger className="cursor-default">
+                                <span className="max-w-xs truncate block">{plan.specialNotes}</span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="max-w-sm">{plan.specialNotes}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Progress value={getProgress(plan)} className="w-24" />
+                          <span className="text-xs text-muted-foreground">{getProgress(plan).toFixed(0)}%</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            plan.status === '已完成'
+                              ? 'default'
+                              : plan.status === '进行中'
+                              ? 'secondary'
+                              : 'outline'
+                          }
+                          className={plan.status === '已完成' ? 'bg-green-600' : ''}
+                        >
+                          {plan.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">切换菜单</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => handleCompletePlan(plan)}
+                              disabled={plan.status === '已完成' || isSubmitting || isPending}
+                            >
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              完成并发货
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleOpenForm(plan)} disabled={isSubmitting || isPending}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                编辑
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleOpenDeleteDialog(plan)} className="text-destructive focus:text-destructive" disabled={isSubmitting || isPending}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                删除
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
