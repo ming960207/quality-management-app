@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2, Edit, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
@@ -68,8 +68,8 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         setIsSubmitting(true);
         
         try {
-            // 1. Handle image upload
-            let imageUrl = selectedProduct?.imageUrl || '';
+            // 1. Handle image upload if a new one is provided
+            let imageUrl = values.imageUrl || '';
             if (values.imageFile && values.imageFile.length > 0) {
                 const imageFormData = new FormData();
                 imageFormData.append('file', values.imageFile[0]);
@@ -103,23 +103,17 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             // 3. Combine attachments and create final product data
             const finalAttachments = [...(values.attachments || []), ...newAttachments];
 
+            // All values from the form are in the 'values' object due to the zod schema
             const productData = {
-                name: values.name,
-                model: values.model,
-                code: values.code,
-                category: values.category,
-                inventory: values.inventory,
-                imageUrl: imageUrl,
+                ...values,
+                imageUrl,
                 attachments: finalAttachments,
-                // These are not in the DB, just for form handling
-                processChartUrl: selectedProduct?.processChartUrl, 
-                bomUrl: selectedProduct?.bomUrl,
             };
             
             // 4. Submit to database
             const result = selectedProduct
                 ? await updateProduct(selectedProduct.id, productData)
-                : await addProduct(productData as Product); // Casting as Product for add
+                : await addProduct(productData);
 
             if (result.success) {
                 toast({
@@ -147,6 +141,10 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const handleDeleteConfirm = async () => {
         if (!selectedProduct) return;
 
+        // Optimistic UI update can be tricky with server actions and revalidation.
+        // It's safer to just call the action and let revalidation handle the UI update.
+        // setProducts(products.filter(p => p.id !== selectedProduct.id));
+
         setIsSubmitting(true);
         try {
             const result = await deleteProduct(selectedProduct.id);
@@ -157,10 +155,13 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     description: `产品 "${selectedProduct.name}" 已被删除。`,
                 });
                 setIsDeleteDialogOpen(false);
-                startTransition(() => {
+                // The router.refresh() will trigger a re-fetch of the data on the page
+                 startTransition(() => {
                     router.refresh();
                 });
             } else {
+                // If it fails, we shouldn't have changed the UI optimistically
+                // setProducts(initialProducts); // Or refetch
                 throw new Error(result.error || "删除失败");
             }
         } catch (error: any) {
@@ -261,7 +262,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
-                          {product.attachments?.map((att: any, index: number) => (
+                          {product.attachments?.map((att, index) => (
                             <DropdownMenuItem asChild key={index}>
                               <a href={att.url} target="_blank" rel="noopener noreferrer">
                                 <Download className="mr-2 h-4 w-4" />

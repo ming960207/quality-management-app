@@ -23,10 +23,13 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
-// Omit 'id' for the input type, but allow attachments
-type ProductInput = Omit<Product, 'id'>;
+// All fields from Product are optional on update, except ID which is passed separately.
+type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
+// All fields are required on add, except ID which is generated.
+type ProductAddInput = Omit<Product, 'id'>;
 
-export async function addProduct(productData: ProductInput) {
+
+export async function addProduct(productData: ProductAddInput) {
     try {
         const docRef = await db.collection('products').add(productData);
         console.log("Document written with ID: ", docRef.id);
@@ -38,7 +41,7 @@ export async function addProduct(productData: ProductInput) {
     }
 }
 
-export async function updateProduct(id: string, productData: Partial<ProductInput>) {
+export async function updateProduct(id: string, productData: ProductUpdateInput) {
     try {
         const productRef = db.collection('products').doc(id);
         await productRef.update(productData);
@@ -54,9 +57,10 @@ export async function updateProduct(id: string, productData: Partial<ProductInpu
 export async function deleteProduct(id: string) {
     try {
         await db.collection('products').doc(id).delete();
-        // Also delete associated image from storage if it exists
-        // Note: This is a basic implementation. A more robust solution would handle errors
-        // and potentially delete files in a bucket folder if the product is deleted.
+        // Note: This only deletes the Firestore record. A more robust solution would also
+        // delete associated files from Firebase Storage. This requires listing files
+        // in a specific product folder or storing full file paths to delete them directly.
+        // For simplicity, we are not implementing file deletion from Storage here.
         console.log("Document deleted with ID: ", id);
         revalidatePath('/products');
         return { success: true };

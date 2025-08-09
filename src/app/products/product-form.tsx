@@ -64,6 +64,10 @@ const productSchema = z.object({
     .any()
     .refine((files) => !files || Array.from(files).every(file => (file as File).size <= 10000000), `单个附件最大为 10MB.`)
     .optional(),
+  // These fields are part of the Product type but not explicitly on the form for editing URLs.
+  // We include them in the schema to ensure they are handled correctly by react-hook-form.
+  processChartUrl: z.string().optional(),
+  bomUrl: z.string().optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;
@@ -87,6 +91,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
       inventory: 0,
       imageUrl: "",
       attachments: [],
+      processChartUrl: "",
+      bomUrl: "",
     },
   });
 
@@ -96,7 +102,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
   useEffect(() => {
     if (product) {
       form.reset({
-        ...product,
+        ...product, // This will spread all fields from the product object
         attachments: product.attachments || [],
         imageFile: undefined,
         attachmentFiles: undefined,
@@ -112,6 +118,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
         attachments: [],
         imageFile: undefined,
         attachmentFiles: undefined,
+        processChartUrl: "",
+        bomUrl: "",
       });
     }
   }, [product, form]);
