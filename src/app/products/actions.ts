@@ -4,11 +4,30 @@
 import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 
-// All fields from Product are optional on update, except ID which is passed separately.
-type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
-// All fields are required on add, except ID which is generated.
-type ProductAddInput = Omit<Product, 'id'>;
+const AttachmentSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+});
+
+// For adding, all fields are required except id (which is generated)
+// and imageUrl/attachments which might be added after creation or not at all.
+const ProductAddSchema = z.object({
+  name: z.string(),
+  model: z.string(),
+  code: z.string(),
+  category: z.enum(["自研", "OEM", "开发中"]),
+  inventory: z.number().int().nonnegative(),
+  imageUrl: z.string().url().optional(),
+  attachments: z.array(AttachmentSchema).optional(),
+});
+type ProductAddInput = z.infer<typeof ProductAddSchema>;
+
+
+// For updating, all fields are optional.
+const ProductUpdateSchema = ProductAddSchema.partial();
+type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;
 
 
 export async function getProducts(): Promise<Product[]> {
@@ -36,26 +55,28 @@ export async function getProducts(): Promise<Product[]> {
 
 export async function addProduct(productData: ProductAddInput) {
     try {
-        const docRef = await db.collection('products').add(productData);
+        const validatedData = ProductAddSchema.parse(productData);
+        const docRef = await db.collection('products').add(validatedData);
         console.log("Document written with ID: ", docRef.id);
         revalidatePath('/products');
         return { success: true, id: docRef.id };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error adding document: ", error);
-        return { success: false, error: "Failed to add product" };
+        return { success: false, error: error.message || "Failed to add product" };
     }
 }
 
 export async function updateProduct(id: string, productData: ProductUpdateInput) {
     try {
+        const validatedData = ProductUpdateSchema.parse(productData);
         const productRef = db.collection('products').doc(id);
-        await productRef.update(productData);
+        await productRef.update(validatedData);
         console.log("Document updated with ID: ", id);
         revalidatePath('/products');
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error updating document: ", error);
-        return { success: false, error: "Failed to update product" };
+        return { success: false, error: error.message || "Failed to update product" };
     }
 }
 
