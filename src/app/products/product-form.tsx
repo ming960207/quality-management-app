@@ -48,7 +48,7 @@ const productSchema = z.object({
   name: z.string().min(1, "产品名称不能为空"),
   model: z.string().min(1, "产品型号不能为空"),
   code: z.string().min(1, "产品编码不能为空"),
-  category: z.enum(["自研", "OEM"], {
+  category: z.enum(["自研", "OEM", "开发中"], {
     errorMap: () => ({ message: "必须选择一个类别" }),
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
@@ -255,6 +255,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                       <SelectContent>
                         <SelectItem value="自研">自研</SelectItem>
                         <SelectItem value="OEM">OEM</SelectItem>
+                        <SelectItem value="开发中">开发中</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

@@ -120,7 +120,7 @@ export interface Product {
     name: string;
     model: string;
     code: string;
-    category: '自研' | 'OEM';
+    category: '自研' | 'OEM' | '开发中';
     attachments: { name: string; url: string }[];
     imageUrl: string;
     inventory: number;
