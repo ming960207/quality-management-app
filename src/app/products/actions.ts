@@ -18,7 +18,10 @@ const ProductAddSchema = z.object({
   name: z.string().min(1, "产品名称不能为空"),
   model: z.string().min(1, "产品型号不能为空"),
   code: z.string().min(1, "产品编码不能为空"),
-  category: z.enum(["自研", "OEM", "开发中"]),
+  category: z.preprocess(
+    (val) => (val === '自材' ? '自研' : val),
+    z.enum(["自研", "OEM", "开发中"])
+  ),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
   imageUrl: z.string().url().optional(),
   attachments: z.array(AttachmentSchema).optional(),
