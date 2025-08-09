@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -36,7 +37,7 @@ export default function QualityIssuesPage() {
   const engineeringIssues = qualityIssues.filter((q) => q.type === '工程');
   const productionIssues = qualityIssues.filter((q) => q.type === '生产');
 
-  const renderTable = (issues: typeof qualityIssues) => (
+  const renderTable = (issues: typeof qualityIssues, isProduction: boolean = false) => (
     <Table>
       <TableHeader>
         <TableRow>
@@ -55,7 +56,7 @@ export default function QualityIssuesPage() {
       <TableBody>
         {issues.map((issue) => (
           <TableRow key={issue.id}>
-            <TableCell className="font-medium">{issue.id}</TableCell>
+            <TableCell className="font-medium">{isProduction ? '生产' : issue.id}</TableCell>
             <TableCell>{issue.product}</TableCell>
             <TableCell>{issue.description}</TableCell>
             <TableCell>
@@ -163,7 +164,7 @@ export default function QualityIssuesPage() {
         <TabsContent value="production">
           <Card>
             <CardContent className="pt-6">
-              {renderTable(productionIssues)}
+              {renderTable(productionIssues, true)}
             </CardContent>
           </Card>
         </TabsContent>
