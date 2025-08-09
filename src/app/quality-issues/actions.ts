@@ -1,9 +1,12 @@
+
 'use server';
 
 import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+
+// --- QualityIssue Schemas and Actions ---
 
 export interface QualityIssue {
   id: string;
@@ -97,5 +100,88 @@ export async function deleteQualityIssue(id: string) {
       success: false,
       error: error.message || 'Failed to delete quality issue',
     };
+  }
+}
+
+// --- Rework Schemas and Actions ---
+
+export interface Rework {
+  id: string;
+  projectName: string;
+  productId: string;
+  quantity: number;
+  reworkDate: string; // ISO 8601 string
+  attachments: { name: string; url: string }[];
+}
+
+const attachmentSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+});
+
+const ReworkSchema = z.object({
+  projectName: z.string().min(1, '项目名称不能为空'),
+  productId: z.string().min(1, '必须选择一个产品'),
+  quantity: z.coerce.number().int().positive('数量必须是正整数'),
+  reworkDate: z.string().min(1, '必须选择返修日期'),
+  attachments: z.array(attachmentSchema).optional(),
+});
+
+export type ReworkInput = z.infer<typeof ReworkSchema>;
+
+export async function getReworks(): Promise<Rework[]> {
+  try {
+    const snapshot = await db.collection('reworks').orderBy('reworkDate', 'desc').get();
+    if (snapshot.empty) {
+      return [];
+    }
+    const reworks: Rework[] = [];
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      reworks.push({ 
+        id: doc.id,
+        attachments: data.attachments || [],
+        ...data 
+      } as Rework);
+    });
+    return reworks;
+  } catch (error) {
+    console.error('Error getting reworks: ', error);
+    return [];
+  }
+}
+
+export async function addRework(reworkData: ReworkInput) {
+  try {
+    const validatedData = ReworkSchema.parse(reworkData);
+    const docRef = await db.collection('reworks').add(validatedData);
+    revalidatePath('/quality-issues');
+    return { success: true, id: docRef.id };
+  } catch (error: any) {
+    console.error('Error adding rework: ', error);
+    return { success: false, error: error.message || 'Failed to add rework record' };
+  }
+}
+
+export async function updateRework(id: string, reworkData: Partial<ReworkInput>) {
+  try {
+    const docRef = db.collection('reworks').doc(id);
+    await docRef.update(reworkData);
+    revalidatePath('/quality-issues');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error updating rework: ', error);
+    return { success: false, error: error.message || 'Failed to update rework record' };
+  }
+}
+
+export async function deleteRework(id: string) {
+  try {
+    await db.collection('reworks').doc(id).delete();
+    revalidatePath('/quality-issues');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error deleting rework: ', error);
+    return { success: false, error: error.message || 'Failed to delete rework record' };
   }
 }

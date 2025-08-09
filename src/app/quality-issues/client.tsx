@@ -35,7 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { QualityIssue } from './actions';
+import type { QualityIssue, Rework } from './actions';
 import type { Product } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { QualityIssueForm, type QualityIssueFormValues } from './form';
@@ -46,14 +46,17 @@ import {
   deleteQualityIssue,
 } from './actions';
 import { format } from 'date-fns';
+import ReworkClient from './rework-client';
 
 interface QualityIssuesClientProps {
   initialIssues: QualityIssue[];
+  initialReworks: Rework[];
   initialProducts: Product[];
 }
 
 export default function QualityIssuesClient({
   initialIssues,
+  initialReworks,
   initialProducts,
 }: QualityIssuesClientProps) {
   const [issues, setIssues] = useState(initialIssues);
@@ -309,10 +312,7 @@ export default function QualityIssuesClient({
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
-                <Button onClick={() => handleOpenForm()}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  新问题
-                </Button>
+                {/* This button is now context-dependent on the tab */}
               </div>
             </div>
           </CardHeader>
@@ -322,20 +322,40 @@ export default function QualityIssuesClient({
           <TabsList>
             <TabsTrigger value="engineering">工程质量台账</TabsTrigger>
             <TabsTrigger value="production">生产质量台账</TabsTrigger>
+            <TabsTrigger value="rework">返修产品统计</TabsTrigger>
           </TabsList>
           <TabsContent value="engineering">
             <Card>
-              <CardContent className="pt-6">
+              <CardHeader>
+                <div className="flex items-center justify-end">
+                    <Button onClick={() => handleOpenForm()}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    新问题
+                    </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
                 {renderTable(engineeringIssues)}
               </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="production">
             <Card>
-              <CardContent className="pt-6">
+             <CardHeader>
+                <div className="flex items-center justify-end">
+                    <Button onClick={() => handleOpenForm()}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    新问题
+                    </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
                 {renderTable(productionIssues)}
               </CardContent>
             </Card>
+          </TabsContent>
+          <TabsContent value="rework">
+            <ReworkClient initialReworks={initialReworks} initialProducts={products} />
           </TabsContent>
         </Tabs>
       </div>

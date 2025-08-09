@@ -1,0 +1,282 @@
+
+'use client';
+
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Search,
+  Edit,
+  Trash2,
+  Link2,
+  Download,
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import { DeleteConfirmationDialog } from '../products/delete-dialog';
+import { ReworkForm, type ReworkFormValues } from './rework-form';
+import type { Rework } from './actions';
+import {
+  addRework,
+  updateRework,
+  deleteRework,
+} from './actions';
+import type { Product } from '@/lib/placeholder-data';
+import { uploadFile } from '@/lib/firebase-client-utils';
+
+interface ReworkClientProps {
+  initialReworks: Rework[];
+  initialProducts: Product[];
+}
+
+export default function ReworkClient({
+  initialReworks,
+  initialProducts,
+}: ReworkClientProps) {
+  const [reworks, setReworks] = useState(initialReworks);
+  const [products, setProducts] = useState(initialProducts);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedRework, setSelectedRework] = useState<Rework | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    setReworks(initialReworks);
+  }, [initialReworks]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  const handleOpenForm = (rework: Rework | null = null) => {
+    setSelectedRework(rework);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenDeleteDialog = (rework: Rework) => {
+    setSelectedRework(rework);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleFormSubmit = async (values: ReworkFormValues) => {
+    setIsSubmitting(true);
+    try {
+      const newAttachments = await Promise.all(
+        Array.from(values.attachmentFiles || []).map(async (file: any) => {
+          const url = await uploadFile(file, 'rework-attachments');
+          return { name: file.name, url };
+        })
+      );
+
+      const finalAttachments = [...(values.attachments || []), ...newAttachments];
+
+      const reworkData = {
+        ...values,
+        reworkDate: format(values.reworkDate, 'yyyy-MM-dd'),
+        attachments: finalAttachments,
+      };
+
+      delete (reworkData as any).attachmentFiles;
+
+      const result = selectedRework
+        ? await updateRework(selectedRework.id, reworkData)
+        : await addRework(reworkData);
+
+      if (result.success) {
+        toast({
+          title: selectedRework ? '返修记录已更新' : '返修记录已添加',
+          description: `项目 "${values.projectName}" 的记录已成功保存。`,
+        });
+        setIsFormOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '操作失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '操作失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedRework) return;
+    setIsSubmitting(true);
+    try {
+      const result = await deleteRework(selectedRework.id);
+      if (result.success) {
+        toast({
+          title: '记录已删除',
+          description: `项目 "${selectedRework.projectName}" 的返修记录已被删除。`,
+        });
+        setIsDeleteDialogOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '删除失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '删除失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedRework(null);
+    }
+  };
+
+  const filteredReworks = reworks.filter((rework) => {
+    const product = products.find((p) => p.id === rework.productId);
+    const lowerCaseQuery = searchQuery.toLowerCase();
+    return (
+      searchQuery === '' ||
+      rework.projectName.toLowerCase().includes(lowerCaseQuery) ||
+      (product && product.name.toLowerCase().includes(lowerCaseQuery))
+    );
+  });
+
+  return (
+    <>
+      <ReworkForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
+        rework={selectedRework}
+        products={products}
+        isSubmitting={isSubmitting || isPending}
+      />
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        productName={`返修记录 "${selectedRework?.projectName || ''}"`}
+      />
+      <Card>
+        <CardHeader>
+             <div className="flex items-center justify-end">
+                <Button onClick={() => handleOpenForm()}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                新返修记录
+                </Button>
+            </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>项目名称</TableHead>
+                  <TableHead>返修产品/型号</TableHead>
+                  <TableHead>数量</TableHead>
+                  <TableHead>附件</TableHead>
+                  <TableHead>返修日期</TableHead>
+                  <TableHead>
+                    <span className="sr-only">操作</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredReworks.map((rework) => {
+                  const product = products.find((p) => p.id === rework.productId);
+                  return (
+                    <TableRow key={rework.id}>
+                      <TableCell className="font-medium">{rework.projectName}</TableCell>
+                       <TableCell>
+                        <div className="font-medium">{product?.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {product?.model}
+                        </div>
+                      </TableCell>
+                      <TableCell>{rework.quantity}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={!rework.attachments || rework.attachments.length === 0}
+                            >
+                              <Link2 className="mr-2 h-4 w-4" />
+                              查看 ({rework.attachments?.length || 0})
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            {rework.attachments?.map((att, index) => (
+                              <DropdownMenuItem asChild key={index}>
+                                <a href={att.url} target="_blank" rel="noopener noreferrer">
+                                  <Download className="mr-2 h-4 w-4" />
+                                  {att.name}
+                                </a>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                      <TableCell>{format(new Date(rework.reworkDate), 'yyyy-MM-dd')}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">切换菜单</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenForm(rework)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              编辑
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleOpenDeleteDialog(rework)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              删除
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
