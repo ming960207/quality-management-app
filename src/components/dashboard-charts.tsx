@@ -112,6 +112,7 @@ export default function DashboardCharts() {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
+                width={80}
               />
                <XAxis type="number" />
               <ChartTooltip
@@ -120,27 +121,23 @@ export default function DashboardCharts() {
                   <ChartTooltipContent
                     formatter={(value, name, payload) => {
                       const item = payload.payload as (typeof productionReworkData)[number];
-                      if (name === 'reworked' && item) {
-                        const reworkRate = ((item.reworked / item.produced) * 100).toFixed(2);
-                        return (
-                          <div className="flex flex-col">
-                            <span>{`生产: ${item.produced}`}</span>
-                            <span>{`返修: ${item.reworked}`}</span>
-                            <span className="mt-1 font-bold">{`返修率: ${reworkRate}%`}</span>
-                          </div>
-                        );
-                      }
-                       if (name === 'produced') {
-                         return `生产: ${value}`
-                       }
-                      return `${name}: ${value}`;
+                      const total = item.produced + item.reworked;
+                      const reworkRate = ((item.reworked / total) * 100).toFixed(2);
+                      return (
+                        <div className="flex flex-col">
+                          <span>{`总产量: ${total}`}</span>
+                          <span>{`生产: ${item.produced}`}</span>
+                          <span>{`返修: ${item.reworked}`}</span>
+                          <span className="mt-1 font-bold">{`返修率: ${reworkRate}%`}</span>
+                        </div>
+                      );
                     }}
                   />
                 }
               />
                <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="produced" fill="var(--color-produced)" radius={4} />
-              <Bar dataKey="reworked" fill="var(--color-reworked)" radius={4} />
+              <Bar dataKey="produced" stackId="a" fill="var(--color-produced)" radius={[4, 0, 0, 4]} />
+              <Bar dataKey="reworked" stackId="a" fill="var(--color-reworked)" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ChartContainer>
         </CardContent>

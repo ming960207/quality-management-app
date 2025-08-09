@@ -65,9 +65,9 @@ export const qualityIssueTrend = [
 ];
 
 export const productionReworkData = [
-    { product: 'X-45型', produced: 5000, reworked: 120 },
-    { product: 'Z-99型', produced: 3500, reworked: 250 },
-    { product: 'A-1部件', produced: 12000, reworked: 50 },
+    { product: 'X-45型', produced: 4880, reworked: 120 },
+    { product: 'Z-99型', produced: 3250, reworked: 250 },
+    { product: 'A-1部件', produced: 11950, reworked: 50 },
 ];
 
 
