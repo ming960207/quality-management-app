@@ -21,8 +21,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Search, File, Link as LinkIcon, HardHat, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2 } from 'lucide-react';
 import { products } from '@/lib/placeholder-data';
 import { Input } from '@/components/ui/input';
 
@@ -91,32 +92,41 @@ export default function ProductsPage() {
                   </TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell>
-                    <div className="flex flex-col gap-2">
-                      {product.processChartUrl && (
-                        <Button variant="outline" size="sm" asChild>
-                          <a href={product.processChartUrl} target="_blank">
-                            <HardHat className="mr-2 h-4 w-4" />
-                            工艺流程图
-                          </a>
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm">
+                           <Link2 className="mr-2 h-4 w-4" />
+                           查看资料
                         </Button>
-                      )}
-                      {product.bomUrl && (
-                         <Button variant="outline" size="sm" asChild>
-                          <a href={product.bomUrl} target="_blank">
-                            <File className="mr-2 h-4 w-4" />
-                            BOM清单
-                          </a>
-                        </Button>
-                      )}
-                      {product.attachments.map((att) => (
-                         <Button variant="link" size="sm" asChild key={att.name}>
-                           <a href={att.url} target="_blank" className="justify-start p-0 h-auto">
-                             <Download className="mr-2 h-3 w-3" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        {product.processChartUrl && (
+                           <DropdownMenuItem asChild>
+                             <a href={product.processChartUrl} target="_blank">
+                              <HardHat className="mr-2 h-4 w-4" />
+                              工艺流程图
+                            </a>
+                           </DropdownMenuItem>
+                        )}
+                        {product.bomUrl && (
+                          <DropdownMenuItem asChild>
+                            <a href={product.bomUrl} target="_blank">
+                              <File className="mr-2 h-4 w-4" />
+                              BOM清单
+                            </a>
+                          </DropdownMenuItem>
+                        )}
+                        {product.attachments.length > 0 && <DropdownMenuSeparator />}
+                        {product.attachments.map((att) => (
+                          <DropdownMenuItem asChild key={att.name}>
+                            <a href={att.url} target="_blank">
+                              <Download className="mr-2 h-4 w-4" />
                              {att.name}
                            </a>
-                         </Button>
-                      ))}
-                    </div>
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                   <TableCell>{product.inventory}</TableCell>
                   <TableCell>
