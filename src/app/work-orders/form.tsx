@@ -78,6 +78,7 @@ export function WorkOrderForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       task: '',
+      productId: '',
       assignedTo: '',
       priority: '中',
       status: '未开始',
@@ -111,6 +112,7 @@ export function WorkOrderForm({
     const submissionData = {
       ...values,
       dueDate: format(values.dueDate, 'yyyy-MM-dd'),
+      productId: values.productId || undefined,
     };
     onSubmit(submissionData as any);
   };
@@ -151,16 +153,13 @@ export function WorkOrderForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>关联产品 (可选)</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value} defaultValue="">
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="选择一个产品" />
+                        <SelectValue placeholder="选择一个产品或留空" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">
-                        无
-                      </SelectItem>
                       {products.map((product) => (
                         <SelectItem key={product.id} value={product.id}>
                           {product.name} ({product.model})
