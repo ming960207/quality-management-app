@@ -1,4 +1,3 @@
-"use client";
 
 import {
   Card,
@@ -17,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { kpiData, recentIssues, announcements } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,14 +25,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@/components/ui/carousel';
-import Autoplay from "embla-carousel-autoplay";
+import { getQualityIssues } from './quality-issues/actions';
+import type { QualityIssue } from './quality-issues/actions';
+import AnnouncementCarousel from '@/components/announcement-carousel';
+
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   if (trend === 'up') return <TrendingUp className="h-5 w-5 text-emerald-500" />;
@@ -45,7 +40,23 @@ function getTrendIcon(trend: 'up' | 'down' | 'stable') {
 // In a real app, this would come from an auth context.
 const userRole = '管理员';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+
+  const issues: QualityIssue[] = await getQualityIssues();
+  const totalIssues = issues.length;
+  const resolvedIssues = issues.filter(issue => issue.status === '已解决' || issue.status === '已关闭').length;
+
+  const qualityIssueKpi = {
+    title: '质量问题 (解决/总数)',
+    value: `${resolvedIssues} / ${totalIssues}`,
+    icon: CheckCircle,
+    trend: kpiData.find(k => k.title.startsWith('质量问题'))!.trend, // re-use trend from placeholder
+  };
+
+  const otherKpis = kpiData.filter(k => !k.title.startsWith('质量问题'));
+  const dynamicKpiData = [otherKpis[0], qualityIssueKpi, ...otherKpis.slice(1)];
+
+
   return (
     <div className="grid gap-6">
       <Card>
@@ -62,30 +73,7 @@ export default function DashboardPage() {
            )}
         </CardHeader>
         <CardContent className="pt-0">
-          <Carousel
-            opts={{
-              loop: true,
-            }}
-            plugins={[
-              Autoplay({
-                delay: 5000,
-              }),
-            ]}
-            className="w-full"
-          >
-            <CarouselContent>
-              {announcements.map((announcement) => (
-                <CarouselItem key={announcement.id}>
-                  <div className="p-1">
-                     <p className="font-semibold">{announcement.title}</p>
-                     <p className="text-sm text-muted-foreground">{announcement.content}</p>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <CarouselPrevious className="absolute left-[-1rem] top-1/2 -translate-y-1/2" />
-            <CarouselNext className="absolute right-[-1rem] top-1/2 -translate-y-1/2" />
-          </Carousel>
+          <AnnouncementCarousel announcements={announcements} />
         </CardContent>
       </Card>
 
@@ -107,7 +95,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {kpiData.map((kpi) => (
+        {dynamicKpiData.map((kpi) => (
           <Card key={kpi.title}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{kpi.title}</CardTitle>
