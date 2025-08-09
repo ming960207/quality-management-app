@@ -28,6 +28,8 @@ import {
   Trash2,
   Link2,
   Download,
+  FileDown,
+  Upload,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -53,6 +55,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
 
 
 interface SolutionsClientProps {
@@ -175,6 +179,71 @@ export default function SolutionsClient({
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
   });
+  
+  const handleExport = () => {
+    const dataToExport = filteredSolutions.map(s => {
+      const product = products.find(p => p.id === s.productId);
+      return {
+        '项目名称': s.projectName,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
+        '解决方案备注': s.notes,
+        '更换配件清单': s.replacementParts,
+        '状态': s.status,
+      };
+    });
+    exportToCsv(dataToExport, 'solutions.csv');
+  };
+
+  const handleDownloadSample = () => {
+    const headers = ['projectName', 'productId', 'status', 'replacementParts', 'notes'];
+    downloadSampleCsv(headers, 'solutions_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setIsSubmitting(true);
+        try {
+          const importedData = results.data as any[];
+          for (const item of importedData) {
+            await addSolution({
+              projectName: item.projectName,
+              productId: item.productId,
+              status: item.status,
+              replacementParts: item.replacementParts,
+              notes: item.notes,
+            });
+          }
+          toast({
+            title: '导入成功',
+            description: `${importedData.length}条解决方案已成功导入。`,
+          });
+          startTransition(() => router.refresh());
+        } catch (error: any) {
+          toast({
+            title: '导入失败',
+            description: `发生错误: ${error.message}`,
+            variant: 'destructive',
+          });
+        } finally {
+          setIsSubmitting(false);
+        }
+      },
+      error: (error: any) => {
+        toast({
+          title: '文件解析失败',
+          description: error.message,
+          variant: 'destructive',
+        });
+      },
+    });
+  };
 
   return (
     <>
@@ -212,6 +281,29 @@ export default function SolutionsClient({
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input-solution')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                 <input type="file" id="import-input-solution" className="hidden" accept=".csv" onChange={handleImport} />
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新方案

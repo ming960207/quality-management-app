@@ -26,6 +26,9 @@ import {
   Search,
   Edit,
   Trash2,
+  FileDown,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -48,6 +51,8 @@ import { WorkOrderForm, type WorkOrderFormValues } from './form';
 import type { WorkOrder } from './actions';
 import { addWorkOrder, updateWorkOrder, deleteWorkOrder } from './actions';
 import type { Product } from '@/lib/placeholder-data';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
 
 interface WorkOrdersClientProps {
   initialWorkOrders: WorkOrder[];
@@ -154,6 +159,74 @@ export default function WorkOrdersClient({
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
   });
+  
+  const handleExport = () => {
+    const dataToExport = filteredOrders.map(o => {
+      const product = products.find(p => p.id === o.productId);
+      return {
+        '任务': o.task,
+        '关联产品': product?.name || 'N/A',
+        '负责人': o.assignedTo,
+        '优先级': o.priority,
+        '状态': o.status,
+        '截止日期': o.dueDate,
+        '进度': o.progress,
+      };
+    });
+    exportToCsv(dataToExport, 'work_orders.csv');
+  };
+  
+  const handleDownloadSample = () => {
+    const headers = ['task', 'productId', 'assignedTo', 'priority', 'status', 'dueDate', 'progress'];
+    downloadSampleCsv(headers, 'work_orders_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setIsSubmitting(true);
+        try {
+          const importedData = results.data as any[];
+          for (const item of importedData) {
+            await addWorkOrder({
+              task: item.task,
+              productId: item.productId,
+              assignedTo: item.assignedTo,
+              priority: item.priority,
+              status: item.status,
+              dueDate: item.dueDate,
+              progress: parseInt(item.progress, 10) || 0,
+            });
+          }
+          toast({
+            title: '导入成功',
+            description: `${importedData.length}条工单已成功导入。`,
+          });
+          startTransition(() => router.refresh());
+        } catch (error: any) {
+          toast({
+            title: '导入失败',
+            description: `发生错误: ${error.message}`,
+            variant: 'destructive',
+          });
+        } finally {
+          setIsSubmitting(false);
+        }
+      },
+      error: (error: any) => {
+        toast({
+          title: '文件解析失败',
+          description: error.message,
+          variant: 'destructive',
+        });
+      },
+    });
+  };
 
   return (
     <>
@@ -189,6 +262,29 @@ export default function WorkOrdersClient({
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+               <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input-wo')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                 <input type="file" id="import-input-wo" className="hidden" accept=".csv" onChange={handleImport} />
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新工单
@@ -309,5 +405,3 @@ export default function WorkOrdersClient({
     </>
   );
 }
-
-    

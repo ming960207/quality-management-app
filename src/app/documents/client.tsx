@@ -25,6 +25,8 @@ import {
   File as FileIcon,
   Download,
   Trash2,
+  FileDown,
+  Upload,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,8 +40,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
-import { type Document, deleteDocument } from './actions';
+import { type Document, deleteDocument, addDocument } from './actions';
 import { uploadFile } from '@/lib/firebase-client-utils';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+
 
 interface DocumentsClientProps {
   initialDocuments: Document[];
@@ -89,7 +93,13 @@ export default function DocumentsClient({
     if (!file) return;
 
     try {
-      await uploadFile(file, 'general-documents', '通用文档');
+      const url = await uploadFile(file, 'general-documents');
+      await addDocument({
+        name: file.name,
+        url: url,
+        type: '通用文档',
+        createdAt: new Date().toISOString(),
+      });
       toast({
         title: '上传成功',
         description: `文件 "${file.name}" 已成功上传并添加到文档中心。`,
@@ -112,6 +122,16 @@ export default function DocumentsClient({
         doc.name.toLowerCase().includes(lowerCaseQuery) ||
         doc.type.toLowerCase().includes(lowerCaseQuery)
     );
+  };
+  
+  const handleExport = () => {
+    const dataToExport = filterDocuments(documents, searchQuery).map(doc => ({
+      '名称': doc.name,
+      '类型': doc.type,
+      'URL': doc.url,
+      '创建日期': doc.createdAt,
+    }));
+    exportToCsv(dataToExport, 'documents.csv');
   };
 
   const allDocumentTypes = [...new Set(documents.map((d) => d.type))];
@@ -201,6 +221,10 @@ export default function DocumentsClient({
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
+                 <Button variant="outline" onClick={handleExport}>
+                    <Download className="mr-2 h-4 w-4" />
+                    导出
+                 </Button>
                 <Button asChild>
                    <label htmlFor="document-upload">
                     <PlusCircle className="mr-2 h-4 w-4" />

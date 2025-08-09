@@ -28,6 +28,8 @@ import {
   Trash2,
   Link2,
   Download,
+  FileDown,
+  Upload,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -48,6 +50,9 @@ import {
 } from './actions';
 import type { Product } from '@/lib/placeholder-data';
 import { uploadFile } from '@/lib/firebase-client-utils';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
+
 
 interface CertificationsClientProps {
   initialCertifications: Certification[];
@@ -175,6 +180,74 @@ export default function CertificationsClient({
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
   });
+  
+  const handleExport = () => {
+    const dataToExport = filteredCerts.map(cert => {
+        const product = products.find(p => p.id === cert.productId);
+        return {
+            '产品名称': product?.name || 'N/A',
+            '产品型号': product?.model || 'N/A',
+            '认证类型': cert.certificationType,
+            '发证机构': cert.issuingBody,
+            '状态': cert.status,
+            '申请日期': cert.applicationDate,
+            '预计完成日期': cert.expectedCompletionDate,
+            '附件数量': cert.attachments?.length || 0,
+        };
+    });
+    exportToCsv(dataToExport, 'certifications.csv');
+  };
+
+  const handleDownloadSample = () => {
+      const headers = ['productId', 'certificationType', 'issuingBody', 'status', 'applicationDate', 'expectedCompletionDate'];
+      downloadSampleCsv(headers, 'certifications_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: async (results) => {
+              setIsSubmitting(true);
+              try {
+                  const importedData = results.data as any[];
+                  for (const item of importedData) {
+                      await addCertification({
+                          productId: item.productId,
+                          certificationType: item.certificationType,
+                          issuingBody: item.issuingBody,
+                          status: item.status,
+                          applicationDate: item.applicationDate,
+                          expectedCompletionDate: item.expectedCompletionDate,
+                      });
+                  }
+                  toast({
+                      title: '导入成功',
+                      description: `${importedData.length}条认证记录已成功导入。`,
+                  });
+                  startTransition(() => router.refresh());
+              } catch (error: any) {
+                  toast({
+                      title: '导入失败',
+                      description: `发生错误: ${error.message}`,
+                      variant: 'destructive',
+                  });
+              } finally {
+                  setIsSubmitting(false);
+              }
+          },
+          error: (error: any) => {
+              toast({
+                  title: '文件解析失败',
+                  description: error.message,
+                  variant: 'destructive',
+              });
+          },
+      });
+  };
 
   return (
     <>
@@ -210,6 +283,30 @@ export default function CertificationsClient({
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input-cert')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                 <input type="file" id="import-input-cert" className="hidden" accept=".csv" onChange={handleImport} />
+
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新认证申请

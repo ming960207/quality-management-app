@@ -25,6 +25,8 @@ import {
   Trash2,
   Link2,
   Download,
+  FileDown,
+  Upload,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -45,6 +47,9 @@ import {
 } from './actions';
 import type { Product } from '@/lib/placeholder-data';
 import { uploadFile } from '@/lib/firebase-client-utils';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
+
 
 interface ReworkClientProps {
   initialReworks: Rework[];
@@ -167,6 +172,69 @@ export default function ReworkClient({
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
   });
+  
+  const handleExport = () => {
+    const dataToExport = filteredReworks.map(r => {
+      const product = products.find(p => p.id === r.productId);
+      return {
+        '项目名称': r.projectName,
+        '产品名称': product?.name,
+        '产品型号': product?.model,
+        '数量': r.quantity,
+        '返修日期': r.reworkDate,
+      };
+    });
+    exportToCsv(dataToExport, 'reworks.csv');
+  };
+
+  const handleDownloadSample = () => {
+    const headers = ['projectName', 'productId', 'quantity', 'reworkDate'];
+    downloadSampleCsv(headers, 'reworks_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setIsSubmitting(true);
+        try {
+          const importedData = results.data as any[];
+          for (const item of importedData) {
+            await addRework({
+              projectName: item.projectName,
+              productId: item.productId,
+              quantity: parseInt(item.quantity, 10),
+              reworkDate: item.reworkDate,
+            });
+          }
+          toast({
+            title: '导入成功',
+            description: `${importedData.length}条返修记录已成功导入。`,
+          });
+          startTransition(() => router.refresh());
+        } catch (error: any) {
+          toast({
+            title: '导入失败',
+            description: `发生错误: ${error.message}`,
+            variant: 'destructive',
+          });
+        } finally {
+          setIsSubmitting(false);
+        }
+      },
+      error: (error: any) => {
+        toast({
+          title: '文件解析失败',
+          description: error.message,
+          variant: 'destructive',
+        });
+      },
+    });
+  };
 
   return (
     <>
@@ -184,12 +252,35 @@ export default function ReworkClient({
         onConfirm={handleDeleteConfirm}
         productName={`返修记录 "${selectedRework?.projectName || ''}"`}
       />
+      <input type="file" id="import-input-rework" className="hidden" accept=".csv" onChange={handleImport} />
       <Card>
         <CardHeader>
-             <div className="flex items-center justify-end">
+             <div className="flex items-center justify-end gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input-rework')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button onClick={() => handleOpenForm()}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                新返修记录
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  新返修记录
                 </Button>
             </div>
         </CardHeader>

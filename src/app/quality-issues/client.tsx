@@ -27,6 +27,9 @@ import {
   Search,
   Edit,
   Trash2,
+  FileDown,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -47,6 +50,9 @@ import {
 } from './actions';
 import { format } from 'date-fns';
 import ReworkClient from './rework-client';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
+
 
 interface QualityIssuesClientProps {
   initialIssues: QualityIssue[];
@@ -168,6 +174,77 @@ export default function QualityIssuesClient({
 
   const engineeringIssues = filterAndSearch('工程', searchQuery);
   const productionIssues = filterAndSearch('生产', searchQuery);
+  
+  const handleExport = (type: 'engineering' | 'production') => {
+    const data = type === 'engineering' ? engineeringIssues : productionIssues;
+    const dataToExport = data.map(i => {
+      const product = products.find(p => p.id === i.productId);
+      return {
+        '项目名称': i.projectName,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
+        '类型': i.type,
+        '描述': i.description,
+        '优先级': i.priority,
+        '负责人': i.assignedTo,
+        '状态': i.status,
+        '创建日期': i.createdDate,
+      };
+    });
+    exportToCsv(dataToExport, `${type}_quality_issues.csv`);
+  };
+
+  const handleDownloadSample = () => {
+    const headers = ['projectName', 'productId', 'type', 'description', 'priority', 'assignedTo', 'status'];
+    downloadSampleCsv(headers, 'quality_issue_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setIsSubmitting(true);
+        try {
+          const importedData = results.data as any[];
+          for (const item of importedData) {
+            await addQualityIssue({
+              projectName: item.projectName,
+              productId: item.productId,
+              type: item.type,
+              description: item.description,
+              priority: item.priority,
+              assignedTo: item.assignedTo,
+              status: item.status,
+            });
+          }
+          toast({
+            title: '导入成功',
+            description: `${importedData.length}条质量问题已成功导入。`,
+          });
+          startTransition(() => router.refresh());
+        } catch (error: any) {
+          toast({
+            title: '导入失败',
+            description: `发生错误: ${error.message}`,
+            variant: 'destructive',
+          });
+        } finally {
+          setIsSubmitting(false);
+        }
+      },
+      error: (error: any) => {
+        toast({
+          title: '文件解析失败',
+          description: error.message,
+          variant: 'destructive',
+        });
+      },
+    });
+  };
 
   const renderTable = (issuesToRender: QualityIssue[]) => (
     <div className="overflow-x-auto">
@@ -291,6 +368,7 @@ export default function QualityIssuesClient({
           20
         )}..."`}
       />
+       <input type="file" id="import-input-qi" className="hidden" accept=".csv" onChange={handleImport} />
       <div className="space-y-6">
         <Card>
           <CardHeader>
@@ -312,7 +390,10 @@ export default function QualityIssuesClient({
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
-                {/* This button is now context-dependent on the tab */}
+                <Button onClick={() => handleOpenForm()}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    新问题
+                </Button>
               </div>
             </div>
           </CardHeader>
@@ -327,11 +408,29 @@ export default function QualityIssuesClient({
           <TabsContent value="engineering">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-end">
-                    <Button onClick={() => handleOpenForm()}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    新问题
-                    </Button>
+                 <div className="flex items-center justify-end">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline">
+                          <FileDown className="mr-2 h-4 w-4" />
+                          数据操作
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={() => document.getElementById('import-input-qi')?.click()}>
+                          <Upload className="mr-2 h-4 w-4" />
+                          导入
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handleDownloadSample}>
+                          <Download className="mr-2 h-4 w-4" />
+                          下载模板
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleExport('engineering')}>
+                          <Download className="mr-2 h-4 w-4" />
+                          导出
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
               </CardHeader>
               <CardContent>
@@ -343,10 +442,28 @@ export default function QualityIssuesClient({
             <Card>
              <CardHeader>
                 <div className="flex items-center justify-end">
-                    <Button onClick={() => handleOpenForm()}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    新问题
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline">
+                          <FileDown className="mr-2 h-4 w-4" />
+                          数据操作
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem onSelect={() => document.getElementById('import-input-qi')?.click()}>
+                          <Upload className="mr-2 h-4 w-4" />
+                          导入
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={handleDownloadSample}>
+                          <Download className="mr-2 h-4 w-4" />
+                          下载模板
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleExport('production')}>
+                          <Download className="mr-2 h-4 w-4" />
+                          导出
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
               </CardHeader>
               <CardContent>

@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download, FileDown, Upload } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
@@ -35,6 +35,9 @@ import { addProduct, updateProduct, deleteProduct } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 import { uploadFile } from '@/lib/firebase-client-utils';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
+
 
 interface ProductsClientProps {
     initialProducts: Product[];
@@ -42,10 +45,12 @@ interface ProductsClientProps {
 
 export default function ProductsClient({ initialProducts }: ProductsClientProps) {
     const [products, setProducts] = useState<Product[]>(initialProducts);
+    const [filteredProducts, setFilteredProducts] = useState<Product[]>(initialProducts);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
     const { toast } = useToast();
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -54,6 +59,16 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         setProducts(initialProducts);
     }, [initialProducts]);
     
+    useEffect(() => {
+        const lowerCaseQuery = searchQuery.toLowerCase();
+        const newFilteredProducts = initialProducts.filter(product => {
+            return product.name.toLowerCase().includes(lowerCaseQuery) ||
+                   product.model.toLowerCase().includes(lowerCaseQuery) ||
+                   product.code.toLowerCase().includes(lowerCaseQuery);
+        });
+        setFilteredProducts(newFilteredProducts);
+    }, [searchQuery, initialProducts]);
+
     const handleOpenForm = (product: Product | null = null) => {
         setSelectedProduct(product);
         setIsFormOpen(true);
@@ -66,7 +81,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
     const handleFormSubmit = async (values: ProductFormValues) => {
         setIsSubmitting(true);
-        
         try {
             let imageUrl = selectedProduct?.imageUrl || values.imageUrl || '';
             if (values.imageFile) {
@@ -88,7 +102,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 attachments: finalAttachments,
             };
             
-            // Remove file objects before sending to server action
             delete (productData as any).imageFile;
             delete (productData as any).attachmentFiles;
 
@@ -148,6 +161,69 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             setSelectedProduct(null);
         }
     };
+    
+    const handleExport = () => {
+        const dataToExport = filteredProducts.map(p => ({
+            '产品名称': p.name,
+            '产品型号': p.model,
+            '产品编码': p.code,
+            '类别': p.category,
+            '库存': p.inventory,
+            '图片URL': p.imageUrl,
+            '附件数量': p.attachments?.length || 0,
+        }));
+        exportToCsv(dataToExport, 'products.csv');
+    };
+
+    const handleDownloadSample = () => {
+        const headers = ['name', 'model', 'code', 'category', 'inventory'];
+        downloadSampleCsv(headers, 'products_sample.csv');
+    };
+
+    const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: async (results) => {
+                setIsSubmitting(true);
+                try {
+                    const importedProducts = results.data as any[];
+                    for (const product of importedProducts) {
+                        await addProduct({
+                            name: product.name,
+                            model: product.model,
+                            code: product.code,
+                            category: product.category,
+                            inventory: parseInt(product.inventory, 10) || 0,
+                        });
+                    }
+                    toast({
+                        title: '导入成功',
+                        description: `${importedProducts.length}个产品已成功导入。`,
+                    });
+                    startTransition(() => router.refresh());
+                } catch (error: any) {
+                    toast({
+                        title: '导入失败',
+                        description: `发生错误: ${error.message}`,
+                        variant: 'destructive',
+                    });
+                } finally {
+                    setIsSubmitting(false);
+                }
+            },
+            error: (error: any) => {
+                toast({
+                    title: '文件解析失败',
+                    description: error.message,
+                    variant: 'destructive',
+                });
+            },
+        });
+    };
 
 
   return (
@@ -181,8 +257,34 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                   type="search"
                   placeholder="搜索产品..."
                   className="pl-8 sm:w-64"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input-product')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                 <input type="file" id="import-input-product" className="hidden" accept=".csv" onChange={handleImport} />
+
               <Button onClick={() => handleOpenForm()}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新产品
@@ -207,7 +309,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                   <TableRow key={product.id}>
                     <TableCell>
                       <Image

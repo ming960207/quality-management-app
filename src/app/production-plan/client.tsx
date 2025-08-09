@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2 } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2, FileDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +43,8 @@ import { ProductionPlanForm, type ProductionPlanFormValues } from './form';
 import { addProductionPlan, updateProductionPlan, deleteProductionPlan, updatePlanStatus } from './actions';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
 import { updateProduct } from '../products/actions';
+import { exportToCsv, downloadSampleCsv } from '@/lib/csv-utils';
+import Papa from 'papaparse';
 
 
 interface ProductionPlanClientProps {
@@ -177,7 +179,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         toast({ title: '库存不足', description: `产品 ${product.name} 库存 (${product.inventory}) 不足以完成此计划 (${plan.plannedQuantity})。`, variant: 'destructive' });
         return;
     }
-
+    
     setIsSubmitting(true);
     try {
         const statusResult = await updatePlanStatus(plan.id, '已完成', plan.plannedQuantity);
@@ -203,20 +205,87 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
     }
   };
 
-
   const getProgress = (plan: ProductionPlan) => {
     if (plan.status === '已完成') return 100;
     if (plan.status === '未开始') return 0;
     if (plan.plannedQuantity === 0) return 0;
     return ((plan.actualQuantity || 0) / plan.plannedQuantity) * 100;
   };
-
-  const handleImport = () => {
-    alert('导入功能正在开发中。');
+  
+  const handleExport = () => {
+    const dataToExport = filteredPlans.map(plan => {
+      const product = products.find(p => p.id === plan.productId);
+      return {
+        '项目名称': plan.projectName,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
+        '生产周': plan.week,
+        '计划数量': plan.plannedQuantity,
+        '实际数量': plan.actualQuantity,
+        '发货地': plan.shippingDestination,
+        '特殊备注': plan.specialNotes,
+        '状态': plan.status,
+      }
+    });
+    exportToCsv(dataToExport, 'production_plans.csv');
   };
 
-  const handleExport = () => {
-     alert('导出功能正在开发中。');
+  const handleDownloadSample = () => {
+    const headers = ['projectName', 'productId', 'week', 'plannedQuantity', 'shippingDestination', 'specialNotes'];
+    downloadSampleCsv(headers, 'production_plan_sample.csv');
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        setIsSubmitting(true);
+        const productMap = new Map(products.map(p => [`${p.name} (${p.model})`, p.id]));
+
+        try {
+          const importedPlans = results.data as any[];
+          for (const plan of importedPlans) {
+            const productId = productMap.get(plan.productNameAndModel) || plan.productId;
+            if (!productId) {
+                console.warn(`Skipping row due to missing product: ${plan.productNameAndModel}`);
+                continue;
+            }
+            await addProductionPlan({
+              projectName: plan.projectName,
+              productId: productId,
+              week: plan.week,
+              plannedQuantity: parseInt(plan.plannedQuantity, 10),
+              shippingDestination: plan.shippingDestination,
+              specialNotes: plan.specialNotes,
+            });
+          }
+          toast({
+            title: '导入成功',
+            description: `${importedPlans.length}条计划已成功导入。`,
+          });
+          startTransition(() => router.refresh());
+        } catch (error: any) {
+           toast({
+            title: '导入失败',
+            description: `发生错误: ${error.message}`,
+            variant: 'destructive',
+          });
+        } finally {
+          setIsSubmitting(false);
+        }
+      },
+      error: (error: any) => {
+        toast({
+          title: '文件解析失败',
+          description: error.message,
+          variant: 'destructive',
+        });
+      },
+    });
   };
 
   const allWeeks = [...new Set(initialPlans.map(p => p.week))].sort();
@@ -270,15 +339,32 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
                     <SelectItem value="all">所有计划</SelectItem>
                   </SelectContent>
                 </Select>
+                
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <FileDown className="mr-2 h-4 w-4" />
+                      数据操作
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onSelect={() => document.getElementById('import-input')?.click()}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      导入
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleDownloadSample}>
+                      <Download className="mr-2 h-4 w-4" />
+                      下载模板
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleExport}>
+                      <Download className="mr-2 h-4 w-4" />
+                      导出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                 <input type="file" id="import-input" className="hidden" accept=".csv" onChange={handleImport} />
 
-                <Button variant="outline" onClick={handleImport}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  导入
-                </Button>
-                <Button variant="outline" onClick={handleExport}>
-                  <Download className="mr-2 h-4 w-4" />
-                  导出
-                </Button>
+
                 <Button onClick={() => handleOpenForm()}>
                   <PlusCircle className="mr-2 h-4 w-4" />
                   新计划
