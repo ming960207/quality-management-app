@@ -34,6 +34,7 @@ import { ProductForm, type ProductFormValues } from './product-form';
 import { addProduct, updateProduct, deleteProduct } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
+import { uploadFile } from '@/lib/firebase-client-utils';
 
 interface ProductsClientProps {
     initialProducts: Product[];
@@ -67,9 +68,34 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         setIsSubmitting(true);
         
         try {
+            let imageUrl = selectedProduct?.imageUrl || '';
+            if (values.imageFile && values.imageFile.length > 0) {
+                const file = values.imageFile[0];
+                imageUrl = await uploadFile(file, 'product-images');
+            }
+
+            const newAttachments = await Promise.all(
+                Array.from(values.attachmentFiles || []).map(async (file: any) => {
+                    const url = await uploadFile(file, 'product-attachments');
+                    return { name: file.name, url };
+                })
+            );
+
+            const finalAttachments = [...(values.attachments || []), ...newAttachments];
+
+            const productData = {
+                ...values,
+                imageUrl,
+                attachments: finalAttachments,
+            };
+            
+            // Remove file objects before sending to server action
+            delete (productData as any).imageFile;
+            delete (productData as any).attachmentFiles;
+
             const result = selectedProduct
-                ? await updateProduct(selectedProduct.id, values)
-                : await addProduct(values);
+                ? await updateProduct(selectedProduct.id, productData)
+                : await addProduct(productData);
 
             if (result.success) {
                 toast({
@@ -189,8 +215,8 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         alt={product.name}
                         className="aspect-square rounded-md object-cover"
                         height="64"
-                        src={product.imageUrl || 'https://placehold.co/64x64.png'}
                         width="64"
+                        src={product.imageUrl || 'https://placehold.co/64x64.png'}
                         data-ai-hint="product image"
                       />
                     </TableCell>

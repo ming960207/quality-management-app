@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -30,10 +31,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Product } from "@/lib/placeholder-data";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Paperclip, PlusCircle, Trash2, X } from "lucide-react";
+import { Paperclip, PlusCircle, Trash2, X, File as FileIcon, Upload } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 const attachmentSchema = z.object({
   name: z.string().min(1, "附件名称不能为空"),
@@ -49,7 +53,15 @@ const productSchema = z.object({
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
   imageUrl: z.string().url("图片 URL 无效").optional().or(z.literal('')),
+  imageFile: z
+    .any()
+    .refine((file) => !file || file.size <= MAX_FILE_SIZE, `文件大小不能超过 5MB.`)
+    .refine(
+      (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
+      "只支持 .jpg, .jpeg, .png 和 .webp 格式。"
+    ).optional(),
   attachments: z.array(attachmentSchema).optional(),
+  attachmentFiles: z.any().optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;
@@ -80,6 +92,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
     control: form.control,
     name: "attachments",
   });
+  
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -88,6 +102,11 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
           ...product,
           attachments: product.attachments || [],
         });
+        if(product.imageUrl) {
+            setImagePreview(product.imageUrl);
+        } else {
+            setImagePreview(null);
+        }
       } else {
         form.reset({
           name: "",
@@ -98,12 +117,29 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
           imageUrl: "",
           attachments: [],
         });
+        setImagePreview(null);
       }
     }
   }, [product, form, isOpen]);
   
   const isEditMode = !!product;
-  const imageUrl = form.watch("imageUrl");
+  const imageFile = form.watch("imageFile");
+
+  useEffect(() => {
+    if (imageFile && imageFile.length > 0) {
+      const file = imageFile[0];
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else if (product?.imageUrl) {
+        setImagePreview(product.imageUrl);
+    } else {
+        setImagePreview(null);
+    }
+  }, [imageFile, product]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -111,82 +147,99 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
         <DialogHeader>
           <DialogTitle>{isEditMode ? "编辑产品" : "新增产品"}</DialogTitle>
           <DialogDescription>
-            {isEditMode ? "修改产品信息和附件链接。" : "添加一个新产品并提供相关附件链接。"}
+            {isEditMode ? "修改产品信息和附件。" : "添加一个新产品并上传相关附件。"}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-1">
-            <div className="flex items-center gap-4">
-              {imageUrl ? (
-                <Image
-                    src={imageUrl}
-                    alt="Product preview"
-                    width={64}
-                    height={64}
-                    className="rounded-md object-cover aspect-square"
-                    data-ai-hint="product image"
-                    onError={(e) => e.currentTarget.src = 'https://placehold.co/64x64.png'}
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center">
-                  <Paperclip className="w-6 h-6 text-muted-foreground"/>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                    control={form.control}
+                    name="imageFile"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4">
+                            <FormLabel htmlFor="image-upload" className="w-full cursor-pointer">
+                                <div className="flex flex-col items-center gap-2">
+                                {imagePreview ? (
+                                    <Image
+                                        src={imagePreview}
+                                        alt="Product preview"
+                                        width={128}
+                                        height={128}
+                                        className="rounded-md object-cover aspect-square"
+                                        data-ai-hint="product image"
+                                    />
+                                ) : (
+                                    <div className="w-32 h-32 rounded-md bg-muted flex items-center justify-center">
+                                    <Upload className="w-8 h-8 text-muted-foreground"/>
+                                    </div>
+                                )}
+                                <span className="text-sm text-primary underline-offset-4 hover:underline">
+                                    {isEditMode ? '更改图片' : '上传图片'}
+                                </span>
+                                </div>
+                            </FormLabel>
+                            <FormControl>
+                                <Input 
+                                id="image-upload"
+                                type="file" 
+                                className="sr-only"
+                                accept="image/*"
+                                onChange={(e) => field.onChange(e.target.files)}
+                                />
+                            </FormControl>
+                             <FormDescription className="text-xs text-center">
+                                支持 PNG, JPG, WEBP. 最大 5MB.
+                            </FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>产品名称</FormLabel>
+                        <FormControl>
+                          <Input placeholder="例如：光纤光栅温度传感器" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="model"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>产品型号</FormLabel>
+                        <FormControl>
+                          <Input placeholder="例如：X-45-T" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="code"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>产品编码</FormLabel>
+                        <FormControl>
+                          <Input placeholder="例如：SN-X45-T-001" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-              )}
-              <FormField
-                control={form.control}
-                name="imageUrl"
-                render={({ field }) => (
-                  <FormItem className="flex-1">
-                    <FormLabel>产品图片 URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://example.com/image.png" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>产品名称</FormLabel>
-                    <FormControl>
-                      <Input placeholder="例如：光纤光栅温度传感器" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="model"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>产品型号</FormLabel>
-                    <FormControl>
-                      <Input placeholder="例如：X-45-T" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>产品编码</FormLabel>
-                    <FormControl>
-                      <Input placeholder="例如：SN-X45-T-001" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="category"
@@ -229,51 +282,41 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                <div>
                   <FormLabel>产品附件</FormLabel>
                   <p className="text-sm text-muted-foreground">
-                    管理与此产品关联的文档链接。
+                    管理与此产品关联的文档。
                   </p>
                </div>
-              <div className="space-y-3">
-                {fields.map((field, index) => (
-                  <div key={field.id} className="flex items-start gap-2">
-                     <FormField
-                        control={form.control}
-                        name={`attachments.${index}.name`}
-                        render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormControl>
-                                    <Input placeholder="附件名称" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    <FormField
-                        control={form.control}
-                        name={`attachments.${index}.url`}
-                        render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormControl>
-                                    <Input placeholder="https://example.com/document.pdf" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => append({ name: "", url: "" })}
-              >
-                <PlusCircle className="mr-2 h-4 w-4" />
-                添加附件
-              </Button>
+               {fields.length > 0 && (
+                 <div className="space-y-2 rounded-md border p-2">
+                    {fields.map((field, index) => (
+                      <div key={field.id} className="flex items-center gap-2 p-1 bg-muted/50 rounded-md">
+                        <FileIcon className="h-4 w-4 text-muted-foreground" />
+                        <a href={field.url} target="_blank" rel="noopener noreferrer" className="flex-1 text-sm font-medium truncate hover:underline">
+                            {field.name}
+                        </a>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-6 w-6">
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                 </div>
+               )}
+                <FormField
+                    control={form.control}
+                    name="attachmentFiles"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormControl>
+                                <Input 
+                                 id="attachments-upload"
+                                 type="file" 
+                                 multiple
+                                 onChange={(e) => field.onChange(e.target.files)}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                    />
             </div>
 
             <DialogFooter>
