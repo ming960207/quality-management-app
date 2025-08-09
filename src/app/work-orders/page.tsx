@@ -24,6 +24,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Progress } from '@/components/ui/progress';
 
 export default function WorkOrdersPage() {
   return (
@@ -32,9 +39,7 @@ export default function WorkOrdersPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>任务工单</CardTitle>
-            <CardDescription>
-              跟踪和管理所有任务工单。
-            </CardDescription>
+            <CardDescription>跟踪和管理所有任务工单。</CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:flex-initial">
@@ -90,24 +95,54 @@ export default function WorkOrdersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                     <Badge
-                      variant={
-                        order.status === '已完成'
-                          ? 'default'
-                          : order.status === '进行中'
-                          ? 'secondary'
-                          : 'outline'
-                      }
-                       className={order.status === '已完成' ? 'bg-green-600' : ''}
-                    >
-                      {order.status}
-                    </Badge>
+                    {order.status === '进行中' &&
+                    order.progress !== undefined ? (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Badge variant="secondary" className="w-24 justify-start p-0">
+                               <div className="flex h-full w-full items-center">
+                                <Progress
+                                  value={order.progress}
+                                  className="h-full w-full rounded-full"
+                                />
+                                <span className="absolute inset-0 flex items-center justify-center text-xs text-secondary-foreground">
+                                  进行中
+                                </span>
+                              </div>
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>进度: {order.progress}%</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ) : (
+                      <Badge
+                        variant={
+                          order.status === '已完成'
+                            ? 'default'
+                            : order.status === '进行中'
+                            ? 'secondary'
+                            : 'outline'
+                        }
+                        className={
+                          order.status === '已完成' ? 'bg-green-600' : ''
+                        }
+                      >
+                        {order.status}
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell>{order.dueDate}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                        >
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">切换菜单</span>
                         </Button>

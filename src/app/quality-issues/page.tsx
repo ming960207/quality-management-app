@@ -25,10 +25,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Progress } from '@/components/ui/progress';
 
 export default function QualityIssuesPage() {
-  const engineeringIssues = qualityIssues.filter(q => q.type === '工程');
-  const productionIssues = qualityIssues.filter(q => q.type === '生产');
+  const engineeringIssues = qualityIssues.filter((q) => q.type === '工程');
+  const productionIssues = qualityIssues.filter((q) => q.type === '生产');
 
   const renderTable = (issues: typeof qualityIssues) => (
     <Table>
@@ -67,18 +74,41 @@ export default function QualityIssuesPage() {
             </TableCell>
             <TableCell>{issue.assignedTo}</TableCell>
             <TableCell>
-                 <Badge
-                    variant={
-                        issue.status === '已解决'
-                        ? 'default'
-                        : issue.status === '进行中'
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                    className={issue.status === '已解决' ? 'bg-green-600' : ''}
-                    >
-                    {issue.status}
+              {issue.status === '进行中' && issue.progress !== undefined ? (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge variant="secondary" className="w-24 justify-start p-0">
+                        <div className="flex h-full w-full items-center">
+                          <Progress
+                            value={issue.progress}
+                            className="h-full w-full rounded-full"
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center text-xs text-secondary-foreground">
+                            进行中
+                          </span>
+                        </div>
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>进度: {issue.progress}%</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              ) : (
+                <Badge
+                  variant={
+                    issue.status === '已解决'
+                      ? 'default'
+                      : issue.status === '进行中'
+                      ? 'secondary'
+                      : 'outline'
+                  }
+                  className={issue.status === '已解决' ? 'bg-green-600' : ''}
+                >
+                  {issue.status}
                 </Badge>
+              )}
             </TableCell>
             <TableCell>{issue.createdDate}</TableCell>
             <TableCell>
@@ -104,32 +134,32 @@ export default function QualityIssuesPage() {
 
   return (
     <div className="space-y-6">
-       <Card>
+      <Card>
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <CardTitle>质量问题台账</CardTitle>
-                <CardDescription>
+              <CardTitle>质量问题台账</CardTitle>
+              <CardDescription>
                 跟踪和管理所有工程和生产相关的质量问题。
-                </CardDescription>
+              </CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                <div className="relative flex-1 sm:flex-initial">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                    type="search"
-                    placeholder="搜索问题..."
-                    className="pl-8 sm:w-64"
+                  type="search"
+                  placeholder="搜索问题..."
+                  className="pl-8 sm:w-64"
                 />
-                </div>
-                <Button>
+              </div>
+              <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 新问题
-                </Button>
+              </Button>
             </div>
-           </div>
+          </div>
         </CardHeader>
-       </Card>
+      </Card>
 
       <Tabs defaultValue="engineering">
         <TabsList>
@@ -138,15 +168,15 @@ export default function QualityIssuesPage() {
         </TabsList>
         <TabsContent value="engineering">
           <Card>
-             <CardContent className="pt-6">
-                {renderTable(engineeringIssues)}
+            <CardContent className="pt-6">
+              {renderTable(engineeringIssues)}
             </CardContent>
           </Card>
         </TabsContent>
         <TabsContent value="production">
           <Card>
             <CardContent className="pt-6">
-                {renderTable(productionIssues)}
+              {renderTable(productionIssues)}
             </CardContent>
           </Card>
         </TabsContent>

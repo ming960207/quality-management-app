@@ -107,10 +107,10 @@ export const notifications = [
 ];
 
 export const qualityIssues = [
-    { id: 'Q-ENG-001', type: '工程', product: 'X-45型', description: '设计图纸尺寸链错误', status: '进行中', assignedTo: '张三', priority: '高', createdDate: '2024-07-15' },
+    { id: 'Q-ENG-001', type: '工程', product: 'X-45型', description: '设计图纸尺寸链错误', status: '进行中', assignedTo: '张三', priority: '高', createdDate: '2024-07-15', progress: 75 },
     { id: 'Q-PROD-001', type: '生产', product: 'Z-99型', description: '焊接点冷焊', status: '已解决', assignedTo: '李四', priority: '中', createdDate: '2024-07-12' },
     { id: 'Q-ENG-002', type: '工程', product: 'A-1部件', description: '材料选型不匹配环境要求', status: '待审核', assignedTo: '王五', priority: '高', createdDate: '2024-07-20' },
-    { id: 'Q-PROD-002', type: '生产', product: 'X-45型', description: '组装过程中螺丝扭力不足', status: '进行中', assignedTo: '李四', priority: '低', createdDate: '2024-07-21' },
+    { id: 'Q-PROD-002', type: '生产', product: 'X-45型', description: '组装过程中螺丝扭力不足', status: '进行中', assignedTo: '李四', priority: '低', createdDate: '2024-07-21', progress: 30 },
 ];
 
 export const products = [
@@ -120,8 +120,8 @@ export const products = [
 ];
 
 export const workOrders = [
-    { id: 'WO-001', task: '校准测试台A', product: 'N/A', assignedTo: '李四', priority: '高', status: '进行中', dueDate: '2024-07-25' },
+    { id: 'WO-001', task: '校准测试台A', product: 'N/A', assignedTo: '李四', priority: '高', status: '进行中', dueDate: '2024-07-25', progress: 50 },
     { id: 'WO-002', task: '执行X-45型首件检验', product: 'X-45型', assignedTo: '王五', priority: '高', status: '未开始', dueDate: '2024-07-22' },
-    { id: 'WO-003', task: '审核焊接作业指导书', product: 'Z-99型', assignedTo: '张三', priority: '中', status: '进行中', dueDate: '2024-07-28' },
+    { id: 'WO-003', task: '审核焊接作业指导书', product: 'Z-99型', assignedTo: '张三', priority: '中', status: '进行中', dueDate: '2024-07-28', progress: 80 },
     { id: 'WO-004', task: '完成NC-2024-028的根本原因分析', product: 'Z-99型', assignedTo: '张三', priority: '低', status: '已完成', dueDate: '2024-07-18' },
 ];
