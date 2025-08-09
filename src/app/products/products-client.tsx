@@ -1,9 +1,8 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -32,7 +31,7 @@ import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2, Edi
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
-import { addProduct, updateProduct, deleteProduct, uploadFile } from './actions';
+import { addProduct, updateProduct, deleteProduct, uploadFile, getProducts } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 
@@ -47,7 +46,15 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const { toast } = useToast();
-    const router = useRouter();
+
+    useEffect(() => {
+        setProducts(initialProducts);
+    }, [initialProducts]);
+
+    const refreshProducts = async () => {
+        const updatedProducts = await getProducts();
+        setProducts(updatedProducts);
+    };
 
     const handleOpenForm = (product: Product | null = null) => {
         setSelectedProduct(product);
@@ -85,7 +92,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 inventory: values.inventory,
                 imageUrl: imageUrl,
             };
-
+            
             const result = selectedProduct
                 ? await updateProduct(selectedProduct.id, productData)
                 : await addProduct(productData);
@@ -96,7 +103,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     description: `产品 "${values.name}" 已成功保存。`,
                 });
                 setIsFormOpen(false);
-                router.refresh(); // Refresh server components
+                await refreshProducts();
             } else {
                 throw new Error(result.error || '操作失败');
             }
@@ -122,7 +129,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 description: `产品 "${selectedProduct.name}" 已被删除。`,
             });
             setIsDeleteDialogOpen(false);
-            router.refresh();
+            await refreshProducts();
         } else {
             toast({
                 title: "删除失败",
