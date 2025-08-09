@@ -1,10 +1,9 @@
 
 'use server';
 
-import { db, storage } from '@/lib/firebase-admin';
+import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
-import { v4 as uuidv4 } from 'uuid';
 
 // All fields from Product are optional on update, except ID which is passed separately.
 type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
@@ -63,51 +62,11 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
 export async function deleteProduct(id: string) {
     try {
         await db.collection('products').doc(id).delete();
-        // Note: This only deletes the Firestore record. A more robust solution would also
-        // delete associated files from Firebase Storage. This requires listing files
-        // in a specific product folder or storing full file paths to delete them directly.
-        // For simplicity, we are not implementing file deletion from Storage here.
         console.log("Document deleted with ID: ", id);
         revalidatePath('/products');
         return { success: true };
     } catch (error) {
         console.error("Error deleting document: ", error);
         return { success: false, error: "Failed to delete product" };
-    }
-}
-
-export async function uploadFile(formData: FormData): Promise<{ success: boolean; url?: string; name?: string; error?: string }> {
-    try {
-        const file = formData.get('file') as File | null;
-        if (!file) {
-            return { success: false, error: 'No file provided.' };
-        }
-
-        const fileBuffer = Buffer.from(await file.arrayBuffer());
-        const fileExtension = file.name.split('.').pop();
-        // Use original file name for attachments, but unique name for product image
-        const isProductImage = formData.get('isProductImage') === 'true';
-        const originalName = file.name;
-        
-        const fileName = isProductImage 
-            ? `product-images/${uuidv4()}.${fileExtension}`
-            : `product-attachments/${uuidv4()}-${originalName}`;
-            
-        const bucketFile = storage.file(fileName);
-
-        await bucketFile.save(fileBuffer, {
-            metadata: {
-                contentType: file.type,
-            },
-        });
-
-        // Make the file public and get the URL
-        await bucketFile.makePublic();
-        const publicUrl = bucketFile.publicUrl();
-
-        return { success: true, url: publicUrl, name: originalName };
-    } catch (error) {
-        console.error('Error uploading file:', error);
-        return { success: false, error: 'Failed to upload file.' };
     }
 }

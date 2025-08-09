@@ -31,7 +31,7 @@ import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download } fro
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
-import { addProduct, updateProduct, deleteProduct, uploadFile } from './actions';
+import { addProduct, updateProduct, deleteProduct } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 
@@ -67,55 +67,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         setIsSubmitting(true);
         
         try {
-            // 1. Handle image upload if a new one is provided
-            let imageUrl = values.imageUrl || '';
-            if (values.imageFile && values.imageFile.length > 0) {
-                const imageFormData = new FormData();
-                imageFormData.append('file', values.imageFile[0]);
-                imageFormData.append('isProductImage', 'true');
-                const uploadResult = await uploadFile(imageFormData);
-                if (uploadResult.success && uploadResult.url) {
-                    imageUrl = uploadResult.url;
-                } else {
-                    throw new Error(uploadResult.error || '图片上传失败');
-                }
-            }
-
-            // 2. Handle attachments upload
-            let newAttachments: { name: string; url: string }[] = [];
-            if (values.attachmentFiles && values.attachmentFiles.length > 0) {
-                const attachmentUploadPromises = Array.from(values.attachmentFiles as FileList).map(file => {
-                    const formData = new FormData();
-                    formData.append('file', file as File);
-                    return uploadFile(formData);
-                });
-
-                const uploadResults = await Promise.all(attachmentUploadPromises);
-                
-                const failedUploads = uploadResults.filter(r => !r.success);
-                if (failedUploads.length > 0) {
-                    throw new Error(`部分附件上传失败: ${failedUploads.map(f => f.error).join(', ')}`);
-                }
-                newAttachments = uploadResults.filter(r => r.success).map(r => ({ name: r.name!, url: r.url! }));
-            }
-            
-            // 3. Combine attachments and create final product data
-            const finalAttachments = [...(values.attachments || []), ...newAttachments];
-
-            const productData = {
-                ...values,
-                imageUrl,
-                attachments: finalAttachments,
-            };
-            
-            // Critical fix: Remove file objects before sending to Firestore
-            delete (productData as any).imageFile;
-            delete (productData as any).attachmentFiles;
-            
-            // 4. Submit to database
             const result = selectedProduct
-                ? await updateProduct(selectedProduct.id, productData)
-                : await addProduct(productData);
+                ? await updateProduct(selectedProduct.id, values)
+                : await addProduct(values);
 
             if (result.success) {
                 toast({
