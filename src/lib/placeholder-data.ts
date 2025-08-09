@@ -12,28 +12,28 @@ export interface Kpi {
 
 export const kpiData: Kpi[] = [
   {
-    title: '已完成任务工单',
-    value: '12',
+    title: '任务工单 (完成/总数)',
+    value: '12 / 15',
     icon: ListTodo,
-    trend: { direction: 'up', label: '比上月多2个' },
+    trend: { direction: 'up', label: '比上月多完成2个' },
   },
   {
-    title: '已解决质量问题',
-    value: '8',
+    title: '质量问题 (解决/总数)',
+    value: '8 / 10',
     icon: CheckCircle,
-    trend: { direction: 'up', label: '比上月多1个' },
+    trend: { direction: 'up', label: '比上月多解决1个' },
   },
   {
-    title: '送检认证完成数量/剩余数量',
-    value: '5 / 2',
+    title: '送检认证 (完成/总数)',
+    value: '5 / 7',
     icon: FileCheck,
     trend: { direction: 'stable', label: '与上月持平' },
   },
   {
-    title: '已提供解决方案',
-    value: '3',
+    title: '解决方案 (提供/总数)',
+    value: '3 / 4',
     icon: Lightbulb,
-    trend: { direction: 'up', label: '比上月多1个' },
+    trend: { direction: 'up', label: '比上月多提供1个' },
   },
 ];
 
