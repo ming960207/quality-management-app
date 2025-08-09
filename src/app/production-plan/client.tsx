@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,19 +29,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 interface ProductionPlanClientProps {
   initialPlans: ProductionPlan[];
   products: Product[];
 }
 
-function ProductionPlanClient({ initialPlans, products }: ProductionPlanClientProps) {
+function ProductionPlanClient({ initialPlans, products: initialProducts }: ProductionPlanClientProps) {
   const [plans, setPlans] = useState<ProductionPlan[]>(initialPlans);
-  const [productList, setProducts] = useState<Product[]>(products);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const { toast } = useToast();
 
   const handleCompletePlan = (projectName: string, productId: string, producedQuantity: number) => {
-    const updatedProducts = updateInventory(productList, productId, producedQuantity);
+    const updatedProducts = updateInventory(products, productId, producedQuantity);
     setProducts(updatedProducts);
 
     const updatedPlans = plans.map((plan) =>
@@ -64,118 +66,34 @@ function ProductionPlanClient({ initialPlans, products }: ProductionPlanClientPr
     return ((plan.actualQuantity || 0) / plan.plannedQuantity) * 100;
   };
 
-  return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>项目名称</TableHead>
-            <TableHead>产品名称/型号</TableHead>
-            <TableHead>计划数量</TableHead>
-            <TableHead>特殊备注</TableHead>
-            <TableHead>进度</TableHead>
-            <TableHead>状态</TableHead>
-            <TableHead>
-              <span className="sr-only">操作</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {plans.map((plan) => {
-            const product = products.find(p => p.id === plan.productId);
-            return (
-              <TableRow key={plan.projectName}>
-                <TableCell className="font-medium">{plan.projectName}</TableCell>
-                <TableCell>
-                  <div>{product?.name}</div>
-                  <div className="text-sm text-muted-foreground">{product?.model}</div>
-                </TableCell>
-                <TableCell>{plan.plannedQuantity}</TableCell>
-                <TableCell>
-                  {plan.specialNotes && (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger className="cursor-default">
-                          <span className="max-w-xs truncate block">{plan.specialNotes}</span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="max-w-sm">{plan.specialNotes}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                     <Progress value={getProgress(plan)} className="w-24" />
-                     <span className="text-xs text-muted-foreground">{getProgress(plan).toFixed(0)}%</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      plan.status === '已完成'
-                        ? 'default'
-                        : plan.status === '进行中'
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                    className={plan.status === '已完成' ? 'bg-green-600' : ''}
-                  >
-                    {plan.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-haspopup="true" size="icon" variant="ghost">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">切换菜单</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={() => handleCompletePlan(plan.projectName, plan.productId, plan.plannedQuantity)}
-                        disabled={plan.status === '已完成'}
-                      >
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                        完成并发货
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>编辑</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-const ExportButton = () => {
-  const { toast } = useToast();
+  const handleImport = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        // Here you would typically read the file and send it to a server action
+        alert(`已选择文件: ${file.name}. 后续将实现文件解析与导入功能。`);
+      }
+    };
+    input.click();
+  };
 
   const handleExport = () => {
     // This is a mock export using current client-side data.
-    // In a real app, you might fetch fresh data from the server.
     const headers = ["项目名称", "产品名称", "产品型号", "要求生产数量", "特殊备注"];
-    
-    // We can't access plans and products directly here, so we'll pass them in a real implementation
-    // For now, this is a placeholder to show the concept.
-    // A better implementation would lift state or use a dedicated export function.
     
     const csvContent = "data:text/csv;charset=utf-8," 
       + headers.join(",") + "\n"
-      + productionPlans.map(plan => {
+      + plans.map(plan => {
           const product = products.find(p => p.id === plan.productId);
           return [
-            plan.projectName,
-            product?.name || '',
-            product?.model || '',
+            `"${plan.projectName}"`,
+            `"${product?.name || ''}"`,
+            `"${product?.model || ''}"`,
             plan.plannedQuantity,
-            plan.specialNotes || ''
+            `"${plan.specialNotes || ''}"`
           ].join(",");
         }).join("\n");
 
@@ -193,18 +111,133 @@ const ExportButton = () => {
     });
   };
 
-  return (
-    <Button variant="outline" onClick={handleExport}>
-      <Download className="mr-2 h-4 w-4" />
-      导出计划
-    </Button>
-  );
-};
 
-ProductionPlanClient.ExportButton = ExportButton;
-// We need to re-import placeholder data here because the export function is static
-// and doesn't have access to the component's props. This is a limitation of
-// this specific implementation strategy.
-import { productionPlans, products } from '@/lib/placeholder-data';
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>生产计划</CardTitle>
+            <CardDescription>
+              维护每周生产计划并更新产品库存。
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:flex-initial">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="搜索计划..."
+                className="pl-8 sm:w-64"
+              />
+            </div>
+             <div className="flex gap-2">
+              <Button variant="outline" onClick={handleImport}>
+                <Upload className="mr-2 h-4 w-4" />
+                导入计划
+              </Button>
+               <Button variant="outline" onClick={handleExport}>
+                 <Download className="mr-2 h-4 w-4" />
+                 导出计划
+               </Button>
+              <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                新计划
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>项目名称</TableHead>
+                <TableHead>产品名称/型号</TableHead>
+                <TableHead>计划数量</TableHead>
+                <TableHead>特殊备注</TableHead>
+                <TableHead>进度</TableHead>
+                <TableHead>状态</TableHead>
+                <TableHead>
+                  <span className="sr-only">操作</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {plans.map((plan) => {
+                const product = products.find(p => p.id === plan.productId);
+                return (
+                  <TableRow key={plan.projectName}>
+                    <TableCell className="font-medium">{plan.projectName}</TableCell>
+                    <TableCell>
+                      <div>{product?.name}</div>
+                      <div className="text-sm text-muted-foreground">{product?.model}</div>
+                    </TableCell>
+                    <TableCell>{plan.plannedQuantity}</TableCell>
+                    <TableCell>
+                      {plan.specialNotes && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger className="cursor-default">
+                              <span className="max-w-xs truncate block">{plan.specialNotes}</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="max-w-sm">{plan.specialNotes}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Progress value={getProgress(plan)} className="w-24" />
+                        <span className="text-xs text-muted-foreground">{getProgress(plan).toFixed(0)}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          plan.status === '已完成'
+                            ? 'default'
+                            : plan.status === '进行中'
+                            ? 'secondary'
+                            : 'outline'
+                        }
+                        className={plan.status === '已完成' ? 'bg-green-600' : ''}
+                      >
+                        {plan.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">切换菜单</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => handleCompletePlan(plan.projectName, plan.productId, plan.plannedQuantity)}
+                            disabled={plan.status === '已完成'}
+                          >
+                            <CheckCircle className="mr-2 h-4 w-4" />
+                            完成并发货
+                          </DropdownMenuItem>
+                          <DropdownMenuItem>编辑</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default ProductionPlanClient;
