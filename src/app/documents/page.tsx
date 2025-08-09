@@ -1,3 +1,4 @@
+
 import {
   Table,
   TableBody,
@@ -27,7 +28,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function DocumentsPage() {
-  const processDocs = documents.filter((d) => d.type === '公司流程');
+  const processDocs = documents.filter((d) => d.type === '模板文档');
   const recordDocs = documents.filter((d) => d.type === '检验记录');
   const reportDocs = documents.filter((d) => d.type === '认证报告');
 
@@ -126,7 +127,7 @@ export default function DocumentsPage() {
       </Card>
       <Tabs defaultValue="process">
         <TabsList>
-          <TabsTrigger value="process">公司流程</TabsTrigger>
+          <TabsTrigger value="process">模板文档</TabsTrigger>
           <TabsTrigger value="records">检验记录</TabsTrigger>
           <TabsTrigger value="reports">认证报告</TabsTrigger>
         </TabsList>

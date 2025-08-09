@@ -80,11 +80,11 @@ export const recentIssues = [
 ];
 
 export const documents = [
-  { id: 'DOC001', name: 'TS-16949质量手册', type: '公司流程', version: 'v3.2', status: '生效中', lastModified: '2024-06-15' },
-  { id: 'DOC002', name: '控制计划 - X-45型', type: '公司流程', version: 'v1.5', status: '生效中', lastModified: '2024-07-01' },
+  { id: 'DOC001', name: 'TS-16949质量手册', type: '模板文档', version: 'v3.2', status: '生效中', lastModified: '2024-06-15' },
+  { id: 'DOC002', name: '控制计划 - X-45型', type: '模板文档', version: 'v1.5', status: '生效中', lastModified: '2024-07-01' },
   { id: 'DOC003', name: 'X-45型-批次240701检验记录', type: '检验记录', version: 'v1.0', status: '已归档', lastModified: '2024-07-02' },
   { id: 'DOC004', name: 'Z-99型-CE认证报告', type: '认证报告', version: 'N/A', status: '生效中', lastModified: '2023-09-01' },
-  { id: 'DOC005', name: '作业指导书 - 焊接', type: '公司流程', version: 'v1.0', status: '已归档', lastModified: '2022-01-20' },
+  { id: 'DOC005', name: '作业指导书 - 焊接', type: '模板文档', version: 'v1.0', status: '已归档', lastModified: '2022-01-20' },
   { id: 'DOC006', name: 'A-1部件-批次A-240703检验记录', type: '检验记录', version: 'v1.0', status: '已归档', lastModified: '2024-07-04' },
 ];
 
