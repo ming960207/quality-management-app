@@ -55,9 +55,9 @@ const productSchema = z.object({
   imageUrl: z.string().url("图片 URL 无效").optional().or(z.literal('')),
   imageFile: z
     .any()
-    .refine((file) => !file || file.size <= MAX_FILE_SIZE, `文件大小不能超过 5MB.`)
+    .refine((files) => !files?.[0] || files?.[0]?.size <= MAX_FILE_SIZE, `文件大小不能超过 5MB.`)
     .refine(
-      (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
+      (files) => !files?.[0] || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
       "只支持 .jpg, .jpeg, .png 和 .webp 格式。"
     ).optional(),
   attachments: z.array(attachmentSchema).optional(),
