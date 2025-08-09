@@ -1,0 +1,91 @@
+
+'use server';
+
+import { db } from '@/lib/firebase-admin';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+
+const attachmentSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+});
+
+export interface Certification {
+  id: string;
+  productId: string;
+  certificationType: string;
+  issuingBody: string;
+  status: '待提交' | '进行中' | '已完成';
+  applicationDate: string; // ISO 8601 string
+  expectedCompletionDate: string; // ISO 8601 string
+  attachments: { name: string; url: string }[];
+}
+
+const CertificationSchema = z.object({
+  productId: z.string().min(1, '必须选择一个产品'),
+  certificationType: z.string().min(1, '认证类型不能为空'),
+  issuingBody: z.string().min(1, '发证机构不能为空'),
+  status: z.enum(['待提交', '进行中', '已完成']),
+  applicationDate: z.string().min(1, '必须选择申请日期'),
+  expectedCompletionDate: z.string().min(1, '必须选择预计完成日期'),
+  attachments: z.array(attachmentSchema).optional(),
+});
+
+export type CertificationInput = z.infer<typeof CertificationSchema>;
+
+export async function getCertifications(): Promise<Certification[]> {
+  try {
+    const snapshot = await db.collection('certifications').orderBy('applicationDate', 'desc').get();
+    if (snapshot.empty) {
+      return [];
+    }
+    const certifications: Certification[] = [];
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      certifications.push({ 
+        id: doc.id,
+        attachments: data.attachments || [],
+        ...data 
+      } as Certification);
+    });
+    return certifications;
+  } catch (error) {
+    console.error('Error getting certifications: ', error);
+    return [];
+  }
+}
+
+export async function addCertification(certData: CertificationInput) {
+  try {
+    const validatedData = CertificationSchema.parse(certData);
+    const docRef = await db.collection('certifications').add(validatedData);
+    revalidatePath('/certifications');
+    return { success: true, id: docRef.id };
+  } catch (error: any) {
+    console.error('Error adding certification: ', error);
+    return { success: false, error: error.message || 'Failed to add certification' };
+  }
+}
+
+export async function updateCertification(id: string, certData: Partial<CertificationInput>) {
+  try {
+    const docRef = db.collection('certifications').doc(id);
+    await docRef.update(certData);
+    revalidatePath('/certifications');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error updating certification: ', error);
+    return { success: false, error: error.message || 'Failed to update certification' };
+  }
+}
+
+export async function deleteCertification(id: string) {
+  try {
+    await db.collection('certifications').doc(id).delete();
+    revalidatePath('/certifications');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error deleting certification: ', error);
+    return { success: false, error: error.message || 'Failed to delete certification' };
+  }
+}

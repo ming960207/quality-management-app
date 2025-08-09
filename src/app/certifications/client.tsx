@@ -1,0 +1,323 @@
+
+'use client';
+
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Search,
+  Edit,
+  Trash2,
+  Link2,
+  Download,
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import { DeleteConfirmationDialog } from '../products/delete-dialog';
+import { CertificationForm, type CertificationFormValues } from './form';
+import type { Certification } from './actions';
+import {
+  addCertification,
+  updateCertification,
+  deleteCertification,
+} from './actions';
+import type { Product } from '@/lib/placeholder-data';
+import { uploadFile } from '@/lib/firebase-client-utils';
+
+interface CertificationsClientProps {
+  initialCertifications: Certification[];
+  initialProducts: Product[];
+}
+
+export default function CertificationsClient({
+  initialCertifications,
+  initialProducts,
+}: CertificationsClientProps) {
+  const [certifications, setCertifications] = useState(initialCertifications);
+  const [products, setProducts] = useState(initialProducts);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedCert, setSelectedCert] = useState<Certification | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    setCertifications(initialCertifications);
+  }, [initialCertifications]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  const handleOpenForm = (cert: Certification | null = null) => {
+    setSelectedCert(cert);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenDeleteDialog = (cert: Certification) => {
+    setSelectedCert(cert);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleFormSubmit = async (values: CertificationFormValues) => {
+    setIsSubmitting(true);
+    try {
+      const newAttachments = await Promise.all(
+        Array.from(values.attachmentFiles || []).map(async (file: any) => {
+          const url = await uploadFile(file, 'certification-attachments');
+          return { name: file.name, url };
+        })
+      );
+
+      const finalAttachments = [...(values.attachments || []), ...newAttachments];
+
+      const certData = {
+        ...values,
+        applicationDate: format(values.applicationDate, 'yyyy-MM-dd'),
+        expectedCompletionDate: format(
+          values.expectedCompletionDate,
+          'yyyy-MM-dd'
+        ),
+        attachments: finalAttachments,
+      };
+
+      delete (certData as any).attachmentFiles;
+
+      const result = selectedCert
+        ? await updateCertification(selectedCert.id, certData)
+        : await addCertification(certData);
+
+      if (result.success) {
+        toast({
+          title: selectedCert ? '认证已更新' : '认证已添加',
+          description: `认证 "${values.certificationType}" 已成功保存。`,
+        });
+        setIsFormOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '操作失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '操作失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedCert) return;
+    setIsSubmitting(true);
+    try {
+      const result = await deleteCertification(selectedCert.id);
+      if (result.success) {
+        toast({
+          title: '认证已删除',
+          description: `认证 "${selectedCert.certificationType}" 已被删除。`,
+        });
+        setIsDeleteDialogOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '删除失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '删除失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedCert(null);
+    }
+  };
+
+  const filteredCerts = certifications.filter((cert) => {
+    const product = products.find((p) => p.id === cert.productId);
+    const lowerCaseQuery = searchQuery.toLowerCase();
+    return (
+      searchQuery === '' ||
+      cert.certificationType.toLowerCase().includes(lowerCaseQuery) ||
+      cert.issuingBody.toLowerCase().includes(lowerCaseQuery) ||
+      (product && product.name.toLowerCase().includes(lowerCaseQuery))
+    );
+  });
+
+  return (
+    <>
+      <CertificationForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
+        certification={selectedCert}
+        products={products}
+        isSubmitting={isSubmitting || isPending}
+      />
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        productName={`认证 "${selectedCert?.certificationType || ''}"`}
+      />
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>送检认证进度台账</CardTitle>
+              <CardDescription>跟踪和管理所有产品的送检认证进度。</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="搜索认证..."
+                  className="pl-8 sm:w-64"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Button onClick={() => handleOpenForm()}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                新认证申请
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>产品名称/型号</TableHead>
+                  <TableHead>认证类型</TableHead>
+                  <TableHead>发证机构</TableHead>
+                  <TableHead>附件</TableHead>
+                  <TableHead>状态</TableHead>
+                  <TableHead>申请日期</TableHead>
+                  <TableHead>预计完成</TableHead>
+                  <TableHead>
+                    <span className="sr-only">操作</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCerts.map((cert) => {
+                  const product = products.find((p) => p.id === cert.productId);
+                  return (
+                    <TableRow key={cert.id}>
+                      <TableCell>
+                        <div className="font-medium">{product?.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {product?.model}
+                        </div>
+                      </TableCell>
+                      <TableCell>{cert.certificationType}</TableCell>
+                      <TableCell>{cert.issuingBody}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={!cert.attachments || cert.attachments.length === 0}
+                            >
+                              <Link2 className="mr-2 h-4 w-4" />
+                              查看 ({cert.attachments?.length || 0})
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            {cert.attachments?.map((att, index) => (
+                              <DropdownMenuItem asChild key={index}>
+                                <a href={att.url} target="_blank" rel="noopener noreferrer">
+                                  <Download className="mr-2 h-4 w-4" />
+                                  {att.name}
+                                </a>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            cert.status === '已完成'
+                              ? 'default'
+                              : cert.status === '进行中'
+                              ? 'secondary'
+                              : 'outline'
+                          }
+                          className={cert.status === '已完成' ? 'bg-green-600' : ''}
+                        >
+                          {cert.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{format(new Date(cert.applicationDate), 'yyyy-MM-dd')}</TableCell>
+                      <TableCell>{format(new Date(cert.expectedCompletionDate), 'yyyy-MM-dd')}</TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">切换菜单</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenForm(cert)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              编辑
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleOpenDeleteDialog(cert)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              删除
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
