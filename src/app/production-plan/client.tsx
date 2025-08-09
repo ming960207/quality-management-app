@@ -34,20 +34,20 @@ export default function ProductionPlanClient({ initialPlans, products }: Product
   const [productList, setProducts] = useState<Product[]>(products);
   const { toast } = useToast();
 
-  const handleCompletePlan = (planId: string, productId: string, producedQuantity: number) => {
+  const handleCompletePlan = (projectName: string, productId: string, producedQuantity: number) => {
     const updatedProducts = updateInventory(productList, productId, producedQuantity);
     setProducts(updatedProducts);
 
     const updatedPlans = plans.map((plan) =>
-      plan.id === planId ? { ...plan, status: '已完成', actualQuantity: producedQuantity } : plan
+      plan.projectName === projectName ? { ...plan, status: '已完成', actualQuantity: producedQuantity } : plan
     );
     setPlans(updatedPlans);
 
     const updatedProduct = updatedProducts.find(p => p.id === productId);
 
     toast({
-      title: '生产计划已完成',
-      description: `产品 ${updatedProduct?.name} 的库存已更新为 ${updatedProduct?.inventory}。`,
+      title: '生产计划已完成并发货',
+      description: `产品 ${updatedProduct?.name} 的库存已扣减，当前库存为 ${updatedProduct?.inventory}。`,
     });
   };
 
@@ -63,8 +63,9 @@ export default function ProductionPlanClient({ initialPlans, products }: Product
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>计划ID</TableHead>
+            <TableHead>项目名称</TableHead>
             <TableHead>产品名称</TableHead>
+            <TableHead>发货去向</TableHead>
             <TableHead>周数</TableHead>
             <TableHead>计划数量</TableHead>
             <TableHead>实际数量</TableHead>
@@ -77,9 +78,10 @@ export default function ProductionPlanClient({ initialPlans, products }: Product
         </TableHeader>
         <TableBody>
           {plans.map((plan) => (
-            <TableRow key={plan.id}>
-              <TableCell className="font-medium">{plan.id}</TableCell>
+            <TableRow key={plan.projectName}>
+              <TableCell className="font-medium">{plan.projectName}</TableCell>
               <TableCell>{products.find(p => p.id === plan.productId)?.name}</TableCell>
+              <TableCell>{plan.shippingDestination}</TableCell>
               <TableCell>{plan.week}</TableCell>
               <TableCell>{plan.plannedQuantity}</TableCell>
               <TableCell>{plan.actualQuantity || 0}</TableCell>
@@ -113,11 +115,11 @@ export default function ProductionPlanClient({ initialPlans, products }: Product
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem
-                      onClick={() => handleCompletePlan(plan.id, plan.productId, plan.plannedQuantity)}
+                      onClick={() => handleCompletePlan(plan.projectName, plan.productId, plan.plannedQuantity)}
                       disabled={plan.status === '已完成'}
                     >
                       <CheckCircle className="mr-2 h-4 w-4" />
-                      完成计划
+                      完成并发货
                     </DropdownMenuItem>
                     <DropdownMenuItem>编辑</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -130,4 +132,3 @@ export default function ProductionPlanClient({ initialPlans, products }: Product
     </div>
   );
 }
-

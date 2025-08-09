@@ -151,8 +151,9 @@ export const certifications = [
 ];
 
 export interface ProductionPlan {
-    id: string;
+    projectName: string;
     productId: string;
+    shippingDestination: string;
     week: string; // e.g., "2024-W30"
     plannedQuantity: number;
     actualQuantity?: number;
@@ -160,15 +161,15 @@ export interface ProductionPlan {
 }
 
 export const productionPlans: ProductionPlan[] = [
-    { id: 'PP-001', productId: 'PROD-001', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中' },
-    { id: 'PP-002', productId: 'PROD-002', week: '2024-W30', plannedQuantity: 25, status: '未开始' },
-    { id: 'PP-003', productId: 'PROD-001', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成' },
-    { id: 'PP-004', productId: 'PROD-003', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中' },
+    { projectName: '出口订单-欧洲', productId: 'PROD-001', shippingDestination: '德国汉堡', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中' },
+    { projectName: '国内项目-A', productId: 'PROD-002', shippingDestination: '上海', week: '2024-W30', plannedQuantity: 25, status: '未开始' },
+    { projectName: '出口订单-美洲', productId: 'PROD-001', shippingDestination: '美国洛杉矶', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成' },
+    { projectName: '国内项目-B', productId: 'PROD-003', shippingDestination: '深圳', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中' },
 ];
 
 // Mock function to update inventory
-export const updateInventory = (currentProducts: Product[], productId: string, producedQuantity: number): Product[] => {
+export const updateInventory = (currentProducts: Product[], productId: string, shippedQuantity: number): Product[] => {
     return currentProducts.map(p =>
-        p.id === productId ? { ...p, inventory: p.inventory + producedQuantity } : p
+        p.id === productId ? { ...p, inventory: p.inventory - shippedQuantity } : p
     );
 };
