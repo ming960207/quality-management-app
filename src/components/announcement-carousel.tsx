@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -16,16 +17,16 @@ interface AnnouncementCarouselProps {
 }
 
 export default function AnnouncementCarousel({ announcements }: AnnouncementCarouselProps) {
+  const plugin = React.useRef(
+    Autoplay({ delay: 5000, stopOnInteraction: true })
+  );
+
   return (
     <Carousel
       opts={{
         loop: true,
       }}
-      plugins={[
-        Autoplay({
-          delay: 5000,
-        }),
-      ]}
+      plugins={[plugin.current]}
       className="w-full"
     >
       <CarouselContent>

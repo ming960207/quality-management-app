@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { getQualityIssues } from './quality-issues/actions';
 import type { QualityIssue } from './quality-issues/actions';
+import { getCertifications } from './certifications/actions';
+import type { Certification } from './certifications/actions';
 import AnnouncementCarousel from '@/components/announcement-carousel';
 
 
@@ -45,16 +47,27 @@ export default async function DashboardPage() {
   const issues: QualityIssue[] = await getQualityIssues();
   const totalIssues = issues.length;
   const resolvedIssues = issues.filter(issue => issue.status === '已解决' || issue.status === '已关闭').length;
+  
+  const certifications: Certification[] = await getCertifications();
+  const totalCerts = certifications.length;
+  const completedCerts = certifications.filter(c => c.status === '已完成').length;
 
   const qualityIssueKpi = {
     title: '质量问题 (解决/总数)',
     value: `${resolvedIssues} / ${totalIssues}`,
     icon: CheckCircle,
-    trend: kpiData.find(k => k.title.startsWith('质量问题'))!.trend, // re-use trend from placeholder
+    trend: kpiData.find(k => k.title.startsWith('质量问题'))!.trend,
+  };
+  
+  const certificationKpi = {
+    title: '送检认证 (完成/总数)',
+    value: `${completedCerts} / ${totalCerts}`,
+    icon: kpiData.find(k => k.title.startsWith('送检认证'))!.icon,
+    trend: kpiData.find(k => k.title.startsWith('送检认证'))!.trend,
   };
 
-  const otherKpis = kpiData.filter(k => !k.title.startsWith('质量问题'));
-  const dynamicKpiData = [otherKpis[0], qualityIssueKpi, ...otherKpis.slice(1)];
+  const otherKpis = kpiData.filter(k => !k.title.startsWith('质量问题') && !k.title.startsWith('送检认证'));
+  const dynamicKpiData = [otherKpis[0], qualityIssueKpi, certificationKpi, ...otherKpis.slice(1)];
 
 
   return (
