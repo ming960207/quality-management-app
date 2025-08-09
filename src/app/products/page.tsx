@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search } from 'lucide-react';
+import { MoreHorizontal, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
@@ -27,6 +27,7 @@ import {
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import type { Product } from '@/lib/placeholder-data';
+import AddProductForm from './add-product-form';
 
 async function getProducts(): Promise<Product[]> {
   try {
@@ -73,10 +74,7 @@ export default async function ProductsPage() {
                 className="pl-8 sm:w-64"
               />
             </div>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              新产品
-            </Button>
+            <AddProductForm />
           </div>
         </div>
       </CardHeader>
