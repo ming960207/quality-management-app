@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { kpiData, recentIssues, announcements } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,7 +29,15 @@ import { getQualityIssues } from './quality-issues/actions';
 import type { QualityIssue } from './quality-issues/actions';
 import { getCertifications } from './certifications/actions';
 import type { Certification } from './certifications/actions';
+import { getWorkOrders } from './work-orders/actions';
+import type { WorkOrder } from './work-orders/actions';
+import { getSolutions } from './solutions/actions';
+import type { Solution } from './solutions/actions';
 import AnnouncementCarousel from '@/components/announcement-carousel';
+import { getProducts } from './products/actions';
+import type { Product } from '@/lib/placeholder-data';
+import { getProductionPlans } from './production-plan/actions';
+import { format } from 'date-fns';
 
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
@@ -43,7 +51,6 @@ function getTrendIcon(trend: 'up' | 'down' | 'stable') {
 const userRole = '管理员';
 
 export default async function DashboardPage() {
-
   const issues: QualityIssue[] = await getQualityIssues();
   const totalIssues = issues.length;
   const resolvedIssues = issues.filter(issue => issue.status === '已解决' || issue.status === '已关闭').length;
@@ -51,6 +58,18 @@ export default async function DashboardPage() {
   const certifications: Certification[] = await getCertifications();
   const totalCerts = certifications.length;
   const completedCerts = certifications.filter(c => c.status === '已完成').length;
+
+  const workOrders: WorkOrder[] = await getWorkOrders();
+  const totalWorkOrders = workOrders.length;
+  const completedWorkOrders = workOrders.filter(o => o.status === '已完成').length;
+
+  const solutions: Solution[] = await getSolutions();
+  const totalSolutions = solutions.length;
+  // Assuming a solution is "provided" when it's created. We could define a different metric if needed.
+  const providedSolutions = solutions.filter(s => s.status === '已关闭').length;
+
+  const products: Product[] = await getProducts();
+  const productionPlans = await getProductionPlans();
 
   const qualityIssueKpi = {
     title: '质量问题 (解决/总数)',
@@ -66,8 +85,21 @@ export default async function DashboardPage() {
     trend: kpiData.find(k => k.title.startsWith('送检认证'))!.trend,
   };
 
-  const otherKpis = kpiData.filter(k => !k.title.startsWith('质量问题') && !k.title.startsWith('送检认证'));
-  const dynamicKpiData = [otherKpis[0], qualityIssueKpi, certificationKpi, ...otherKpis.slice(1)];
+  const workOrderKpi = {
+    title: '任务工单 (完成/总数)',
+    value: `${completedWorkOrders} / ${totalWorkOrders}`,
+    icon: ListTodo,
+    trend: kpiData.find(k => k.title.startsWith('任务工单'))!.trend,
+  };
+
+  const solutionKpi = {
+    title: '解决方案 (关闭/总数)',
+    value: `${providedSolutions} / ${totalSolutions}`,
+    icon: Lightbulb,
+    trend: kpiData.find(k => k.title.startsWith('解决方案'))!.trend,
+  };
+
+  const dynamicKpiData = [workOrderKpi, qualityIssueKpi, certificationKpi, solutionKpi];
 
 
   return (
@@ -125,7 +157,7 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <DashboardCharts />
+      <DashboardCharts issues={issues} plans={productionPlans} products={products} />
 
       <Card>
         <CardHeader>
@@ -144,27 +176,30 @@ export default async function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentIssues.map((issue) => (
-                <TableRow key={issue.id}>
-                  <TableCell>{issue.product}</TableCell>
-                  <TableCell>{issue.projectName}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        issue.severity === '严重'
-                          ? 'destructive'
-                          : issue.severity === '高'
-                          ? 'secondary'
-                          : 'outline'
-                      }
-                    >
-                      {issue.severity}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{issue.description}</TableCell>
-                  <TableCell>{issue.openedDate}</TableCell>
-                </TableRow>
-              ))}
+              {issues.slice(0, 5).map((issue) => {
+                const product = products.find(p => p.id === issue.productId);
+                return (
+                  <TableRow key={issue.id}>
+                    <TableCell>{product?.name || 'N/A'}</TableCell>
+                    <TableCell>{issue.projectName}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          issue.priority === '高'
+                            ? 'destructive'
+                            : issue.priority === '中'
+                            ? 'secondary'
+                            : 'outline'
+                        }
+                      >
+                        {issue.priority}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{issue.description}</TableCell>
+                    <TableCell>{format(new Date(issue.createdDate), 'yyyy-MM-dd')}</TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </CardContent>

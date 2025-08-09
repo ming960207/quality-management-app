@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from 'react';
 import {
   Card,
   CardContent,
@@ -16,7 +17,9 @@ import {
   ChartLegendContent,
 } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ComposedChart } from 'recharts';
-import { qualityIssueTrend, productionReworkData } from '@/lib/placeholder-data';
+import type { QualityIssue } from '@/app/quality-issues/actions';
+import type { ProductionPlan, Product } from '@/lib/placeholder-data';
+import { subMonths, format, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import {
   Select,
   SelectContent,
@@ -38,7 +41,7 @@ const issueChartConfig = {
 
 const productionChartConfig = {
   produced: {
-    label: '生产数量',
+    label: '计划数量',
     color: 'hsl(var(--chart-1))',
   },
   reworked: {
@@ -47,7 +50,47 @@ const productionChartConfig = {
   },
 } satisfies ChartConfig;
 
-export default function DashboardCharts() {
+interface DashboardChartsProps {
+    issues: QualityIssue[];
+    plans: ProductionPlan[];
+    products: Product[];
+}
+
+export default function DashboardCharts({ issues, plans, products }: DashboardChartsProps) {
+
+  const qualityIssueTrend = useMemo(() => {
+    const data: { month: string; opened: number; closed: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+        const date = subMonths(new Date(), i);
+        const monthStart = startOfMonth(date);
+        const monthEnd = endOfMonth(date);
+        const monthName = format(date, 'MMM');
+
+        const opened = issues.filter(issue => isWithinInterval(new Date(issue.createdDate), { start: monthStart, end: monthEnd })).length;
+        const closed = issues.filter(issue => (issue.status === '已关闭' || issue.status === '已解决') && issue.createdDate && isWithinInterval(new Date(issue.createdDate), { start: monthStart, end: monthEnd })).length;
+
+        data.push({ month: monthName, opened, closed });
+    }
+    return data;
+  }, [issues]);
+
+  const productionReworkData = useMemo(() => {
+    const productMap = new Map<string, { produced: number, reworked: number }>();
+
+    plans.forEach(plan => {
+      const product = products.find(p => p.id === plan.productId);
+      if (product) {
+        const existing = productMap.get(product.name) || { produced: 0, reworked: 0 };
+        existing.produced += plan.plannedQuantity;
+        // Reworked is not part of the data model, so it is 0
+        productMap.set(product.name, existing);
+      }
+    });
+
+    return Array.from(productMap.entries()).map(([product, data]) => ({ product, ...data }));
+  }, [plans, products]);
+
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
@@ -93,7 +136,7 @@ export default function DashboardCharts() {
       <Card>
         <CardHeader>
           <CardTitle>生产与返修统计</CardTitle>
-          <CardDescription>各主要产品的生产与返修数量。</CardDescription>
+          <CardDescription>各主要产品的计划生产与返修数量。</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={productionChartConfig} className="h-64 w-full">
@@ -122,11 +165,11 @@ export default function DashboardCharts() {
                     formatter={(value, name, payload) => {
                       const item = payload.payload as (typeof productionReworkData)[number];
                       const total = item.produced + item.reworked;
-                      const reworkRate = ((item.reworked / total) * 100).toFixed(2);
+                      const reworkRate = total > 0 ? ((item.reworked / total) * 100).toFixed(2) : '0.00';
                       return (
                         <div className="flex flex-col">
-                          <span>{`总产量: ${total}`}</span>
-                          <span>{`生产: ${item.produced}`}</span>
+                          <span>{`总计划: ${total}`}</span>
+                          <span>{`计划生产: ${item.produced}`}</span>
                           <span>{`返修: ${item.reworked}`}</span>
                           <span className="mt-1 font-bold">{`返修率: ${reworkRate}%`}</span>
                         </div>
