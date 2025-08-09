@@ -118,17 +118,56 @@ export const qualityIssues = [
 export interface Product {
     id: string;
     name: string;
-    series: string;
+    model: string;
+    code: string;
+    category: '自研' | 'OEM';
+    processChartUrl?: string;
+    bomUrl?: string;
+    attachments: { name: string; url: string }[];
+    imageUrl?: string;
     inventory: number;
-    bomStatus: '已审核' | '设计中' | '待审核';
-    processStatus: '已发布' | '草稿';
-    materialCode?: string;
 }
 
 export const products: Product[] = [
-    { id: 'PROD-001', name: 'X-45型传感器', series: '传感器系列', inventory: 150, bomStatus: '已审核', processStatus: '已发布', materialCode: 'SEN-X45-001' },
-    { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿', materialCode: 'CTR-Z99-001' },
-    { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布', materialCode: 'CMP-A1-001' },
+    { 
+        id: 'PROD-001', 
+        name: '光纤光栅温度传感器', 
+        model: 'X-45-T', 
+        code: 'SN-X45-T-001',
+        category: '自研',
+        processChartUrl: '#',
+        bomUrl: '#',
+        attachments: [
+            { name: '规格书.pdf', url: '#' },
+            { name: '测试报告.pdf', url: '#' },
+        ],
+        imageUrl: 'https://placehold.co/600x400.png',
+        inventory: 150,
+    },
+    { 
+        id: 'PROD-002', 
+        name: '智能控制器模块', 
+        model: 'Z-99-C', 
+        code: 'CTR-Z99-C-002',
+        category: '自研',
+        processChartUrl: '#',
+        bomUrl: '#',
+        attachments: [
+            { name: '用户手册.pdf', url: '#' },
+        ],
+        imageUrl: 'https://placehold.co/600x400.png',
+        inventory: 75,
+    },
+    { 
+        id: 'PROD-003', 
+        name: '标准安装支架', 
+        model: 'A-1-B', 
+        code: 'ACC-A1-B-003',
+        category: 'OEM',
+        attachments: [],
+        imageUrl: 'https://placehold.co/600x400.png',
+        inventory: 300,
+    },
 ];
 
 export const workOrders = [
