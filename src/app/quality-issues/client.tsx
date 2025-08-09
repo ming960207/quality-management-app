@@ -212,18 +212,27 @@ export default function QualityIssuesClient({
     setIsSubmitting(true);
     let errorCount = 0;
     let successCount = 0;
+    let line = 1;
 
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       step: async (results: ParseResult<any>, parser) => {
+        parser.pause();
+        line++;
+
         if (errorCount > 0) {
             parser.abort();
+            setIsSubmitting(false);
             return;
         }
 
         const item = results.data;
-        const lineNumber = results.meta.cursor + 2;
+        
+        if (Object.values(item).every(val => val === '' || val === null)) {
+            parser.resume();
+            return;
+        }
 
         try {
             if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
@@ -242,19 +251,16 @@ export default function QualityIssuesClient({
                 } else {
                     errorCount++;
                     toast({
-                        title: `导入失败于第 ${lineNumber} 行`,
+                        title: `导入失败于第 ${line} 行`,
                         description: result.error,
                         variant: 'destructive',
                     });
                     parser.abort();
                 }
             } else {
-                if (Object.values(item).every(val => val === '' || val === null)) {
-                    return; // Skip empty line
-                }
                 errorCount++;
                 toast({
-                    title: `导入失败于第 ${lineNumber} 行`,
+                    title: `导入失败于第 ${line} 行`,
                     description: '缺少必要的列，请检查文件是否符合模板要求。',
                     variant: 'destructive',
                 });
@@ -263,11 +269,13 @@ export default function QualityIssuesClient({
         } catch(err: any) {
             errorCount++;
             toast({
-                title: `导入失败于第 ${lineNumber} 行`,
+                title: `导入失败于第 ${line} 行`,
                 description: err.message,
                 variant: 'destructive',
             });
             parser.abort();
+        } finally {
+            parser.resume();
         }
       },
       complete: () => {
@@ -525,5 +533,3 @@ export default function QualityIssuesClient({
     </>
   );
 }
-
-    
