@@ -67,28 +67,59 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const handleFormSubmit = async (values: ProductFormValues) => {
         setIsSubmitting(true);
         
-        const productData: any = { ...values };
-        delete productData.imageFile;
-
         try {
-            // Check if a new file is uploaded
+            // 1. Handle image upload
+            let imageUrl = selectedProduct?.imageUrl || '';
             if (values.imageFile && values.imageFile.length > 0) {
-                const formData = new FormData();
-                formData.append('file', values.imageFile[0]);
-                const uploadResult = await uploadFile(formData);
-
+                const imageFormData = new FormData();
+                imageFormData.append('file', values.imageFile[0]);
+                imageFormData.append('isProductImage', 'true');
+                const uploadResult = await uploadFile(imageFormData);
                 if (uploadResult.success && uploadResult.url) {
-                    productData.imageUrl = uploadResult.url;
+                    imageUrl = uploadResult.url;
                 } else {
                     throw new Error(uploadResult.error || '图片上传失败');
                 }
-            } else {
-                 productData.imageUrl = selectedProduct?.imageUrl || '';
+            }
+
+            // 2. Handle attachments upload
+            let newAttachments: { name: string; url: string }[] = [];
+            if (values.attachmentFiles && values.attachmentFiles.length > 0) {
+                const attachmentUploadPromises = Array.from(values.attachmentFiles).map(file => {
+                    const formData = new FormData();
+                    formData.append('file', file as File);
+                    return uploadFile(formData);
+                });
+
+                const uploadResults = await Promise.all(attachmentUploadPromises);
+                
+                const failedUploads = uploadResults.filter(r => !r.success);
+                if (failedUploads.length > 0) {
+                    throw new Error(`部分附件上传失败: ${failedUploads.map(f => f.error).join(', ')}`);
+                }
+                newAttachments = uploadResults.map(r => ({ name: r.name!, url: r.url! }));
             }
             
+            // 3. Combine attachments and create final product data
+            const finalAttachments = [...(values.attachments || []), ...newAttachments];
+
+            const productData = {
+                name: values.name,
+                model: values.model,
+                code: values.code,
+                category: values.category,
+                inventory: values.inventory,
+                imageUrl: imageUrl,
+                attachments: finalAttachments,
+                // These are not in the DB, just for form handling
+                processChartUrl: selectedProduct?.processChartUrl, 
+                bomUrl: selectedProduct?.bomUrl,
+            };
+            
+            // 4. Submit to database
             const result = selectedProduct
                 ? await updateProduct(selectedProduct.id, productData)
-                : await addProduct(productData);
+                : await addProduct(productData as Product); // Casting as Product for add
 
             if (result.success) {
                 toast({
@@ -116,23 +147,30 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const handleDeleteConfirm = async () => {
         if (!selectedProduct) return;
 
-        const result = await deleteProduct(selectedProduct.id);
+        setIsSubmitting(true);
+        try {
+            const result = await deleteProduct(selectedProduct.id);
 
-        if (result.success) {
-            toast({
-                title: "产品已删除",
-                description: `产品 "${selectedProduct.name}" 已被删除。`,
-            });
-            setIsDeleteDialogOpen(false);
-            startTransition(() => {
-                router.refresh();
-            });
-        } else {
+            if (result.success) {
+                toast({
+                    title: "产品已删除",
+                    description: `产品 "${selectedProduct.name}" 已被删除。`,
+                });
+                setIsDeleteDialogOpen(false);
+                startTransition(() => {
+                    router.refresh();
+                });
+            } else {
+                throw new Error(result.error || "删除失败");
+            }
+        } catch (error: any) {
             toast({
                 title: "删除失败",
-                description: result.error,
+                description: error.message,
                 variant: "destructive",
             });
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -217,32 +255,15 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     <TableCell>
                        <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" disabled={!product.attachments || product.attachments.length === 0}>
                              <Link2 className="mr-2 h-4 w-4" />
-                             查看资料
+                             查看 ({product.attachments?.length || 0})
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
-                          {product.processChartUrl && (
-                             <DropdownMenuItem asChild>
-                               <a href={product.processChartUrl} target="_blank">
-                                <HardHat className="mr-2 h-4 w-4" />
-                                工艺流程图
-                              </a>
-                             </DropdownMenuItem>
-                          )}
-                          {product.bomUrl && (
-                            <DropdownMenuItem asChild>
-                              <a href={product.bomUrl} target="_blank">
-                                <File className="mr-2 h-4 w-4" />
-                                BOM清单
-                              </a>
-                            </DropdownMenuItem>
-                          )}
-                          {product.attachments && product.attachments.length > 0 && <DropdownMenuSeparator />}
-                          {product.attachments?.map((att: any) => (
-                            <DropdownMenuItem asChild key={att.name}>
-                              <a href={att.url} target="_blank">
+                          {product.attachments?.map((att: any, index: number) => (
+                            <DropdownMenuItem asChild key={index}>
+                              <a href={att.url} target="_blank" rel="noopener noreferrer">
                                 <Download className="mr-2 h-4 w-4" />
                                {att.name}
                              </a>

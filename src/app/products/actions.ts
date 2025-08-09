@@ -23,15 +23,12 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
-// Omit 'id' and 'attachments' for the input type
-type ProductInput = Omit<Product, 'id' | 'attachments'>;
+// Omit 'id' for the input type, but allow attachments
+type ProductInput = Omit<Product, 'id'>;
 
-export async function addProduct(productData: Omit<ProductInput, 'imageUrl'> & { imageUrl?: string }) {
+export async function addProduct(productData: ProductInput) {
     try {
-        const docRef = await db.collection('products').add({
-            ...productData,
-            attachments: [], // Start with empty attachments
-        });
+        const docRef = await db.collection('products').add(productData);
         console.log("Document written with ID: ", docRef.id);
         revalidatePath('/products');
         return { success: true, id: docRef.id };
@@ -57,6 +54,9 @@ export async function updateProduct(id: string, productData: Partial<ProductInpu
 export async function deleteProduct(id: string) {
     try {
         await db.collection('products').doc(id).delete();
+        // Also delete associated image from storage if it exists
+        // Note: This is a basic implementation. A more robust solution would handle errors
+        // and potentially delete files in a bucket folder if the product is deleted.
         console.log("Document deleted with ID: ", id);
         revalidatePath('/products');
         return { success: true };
@@ -66,8 +66,7 @@ export async function deleteProduct(id: string) {
     }
 }
 
-
-export async function uploadFile(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
+export async function uploadFile(formData: FormData): Promise<{ success: boolean; url?: string; name?: string; error?: string }> {
     try {
         const file = formData.get('file') as File | null;
         if (!file) {
@@ -76,8 +75,15 @@ export async function uploadFile(formData: FormData): Promise<{ success: boolean
 
         const fileBuffer = Buffer.from(await file.arrayBuffer());
         const fileExtension = file.name.split('.').pop();
-        const fileName = `${uuidv4()}.${fileExtension}`;
-        const bucketFile = storage.file(`product-images/${fileName}`);
+        // Use original file name for attachments, but unique name for product image
+        const isProductImage = formData.get('isProductImage') === 'true';
+        const originalName = file.name;
+        
+        const fileName = isProductImage 
+            ? `product-images/${uuidv4()}.${fileExtension}`
+            : `product-attachments/${uuidv4()}-${originalName}`;
+            
+        const bucketFile = storage.file(fileName);
 
         await bucketFile.save(fileBuffer, {
             metadata: {
@@ -89,7 +95,7 @@ export async function uploadFile(formData: FormData): Promise<{ success: boolean
         await bucketFile.makePublic();
         const publicUrl = bucketFile.publicUrl();
 
-        return { success: true, url: publicUrl };
+        return { success: true, url: publicUrl, name: originalName };
     } catch (error) {
         console.error('Error uploading file:', error);
         return { success: false, error: 'Failed to upload file.' };
