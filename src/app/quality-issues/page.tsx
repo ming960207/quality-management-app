@@ -40,8 +40,8 @@ export default function QualityIssuesPage() {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>问题ID</TableHead>
-          <TableHead>产品</TableHead>
+          <TableHead>项目名称</TableHead>
+          <TableHead>产品/型号</TableHead>
           <TableHead>描述</TableHead>
           <TableHead>优先级</TableHead>
           <TableHead>负责人</TableHead>
