@@ -20,6 +20,8 @@ import {
   Settings,
   Bell,
   User,
+  ClipboardCheck,
+  Package,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -35,7 +37,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 
 export const metadata: Metadata = {
-  title: 'Q-Flow - 质量工程中心',
+  title: '理工光科质量工作台',
   description:
     '一个为质量保证工程师打造的个人工作网站，旨在提高效率、知识管理和协作。',
 };
@@ -73,6 +75,22 @@ export default function RootLayout({
                     <Link href="/">
                       <LayoutDashboard />
                       <span>仪表盘</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="质量问题台账">
+                    <Link href="/quality-issues">
+                      <ClipboardCheck />
+                      <span>质量问题台账</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="产品管理">
+                    <Link href="/products">
+                      <Package />
+                      <span>产品管理</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

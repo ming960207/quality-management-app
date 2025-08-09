@@ -89,3 +89,16 @@ export const notifications = [
     { id: 3, title: '报告可供审阅', description: '月度质量报告现已可用。', read: true },
     { id: 4, title: '已添加新解决方案', description: '针对“外观缺陷”的新解决方案已关闭并添加到库中。', read: true },
 ];
+
+export const qualityIssues = [
+    { id: 'Q-ENG-001', type: '工程', product: 'X-45型', description: '设计图纸尺寸链错误', status: '进行中', assignedTo: '张三', priority: '高', createdDate: '2024-07-15' },
+    { id: 'Q-PROD-001', type: '生产', product: 'Z-99型', description: '焊接点冷焊', status: '已解决', assignedTo: '李四', priority: '中', createdDate: '2024-07-12' },
+    { id: 'Q-ENG-002', type: '工程', product: 'A-1部件', description: '材料选型不匹配环境要求', status: '待审核', assignedTo: '王五', priority: '高', createdDate: '2024-07-20' },
+    { id: 'Q-PROD-002', type: '生产', product: 'X-45型', description: '组装过程中螺丝扭力不足', status: '进行中', assignedTo: '李四', priority: '低', createdDate: '2024-07-21' },
+];
+
+export const products = [
+    { id: 'PROD-001', name: 'X-45型传感器', series: '传感器系列', inventory: 150, bomStatus: '已审核', processStatus: '已发布' },
+    { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿' },
+    { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布' },
+];
