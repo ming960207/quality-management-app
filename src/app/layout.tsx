@@ -150,14 +150,6 @@ export default function RootLayout({
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="产品管理">
-                      <Link href="/products">
-                        <Package />
-                        <span>产品管理</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip="文档中心">
                       <Link href="/documents">
                         <FileText />
@@ -266,4 +258,5 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
+
+    
