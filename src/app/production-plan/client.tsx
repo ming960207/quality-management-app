@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,16 +31,42 @@ import {
 } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { getWeek } from 'date-fns';
 
 interface ProductionPlanClientProps {
   initialPlans: ProductionPlan[];
   products: Product[];
 }
 
+function getCurrentWeekId() {
+  const now = new Date();
+  // The getWeek function in date-fns might have different options for the start of the week.
+  // We'll use a simple configuration. ISO week format is YYYY-Www.
+  const week = getWeek(now, { weekStartsOn: 1 }); // weekStartsOn: 1 for Monday
+  return `${now.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
 function ProductionPlanClient({ initialPlans, products: initialProducts }: ProductionPlanClientProps) {
   const [plans, setPlans] = useState<ProductionPlan[]>(initialPlans);
+  const [filteredPlans, setFilteredPlans] = useState<ProductionPlan[]>([]);
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [timeFilter, setTimeFilter] = useState<string>(getCurrentWeekId());
   const { toast } = useToast();
+
+  useEffect(() => {
+    let newFilteredPlans = plans;
+    if (timeFilter !== 'all') {
+      newFilteredPlans = plans.filter(plan => plan.week === timeFilter);
+    }
+    setFilteredPlans(newFilteredPlans);
+  }, [timeFilter, plans]);
 
   const handleCompletePlan = (projectName: string, productId: string, producedQuantity: number) => {
     const updatedProducts = updateInventory(products, productId, producedQuantity);
@@ -73,7 +99,6 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
-        // Here you would typically read the file and send it to a server action
         alert(`已选择文件: ${file.name}. 后续将实现文件解析与导入功能。`);
       }
     };
@@ -81,12 +106,12 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
   };
 
   const handleExport = () => {
-    // This is a mock export using current client-side data.
     const headers = ["项目名称", "产品名称", "产品型号", "要求生产数量", "特殊备注"];
     
+    // Use filteredPlans for export
     const csvContent = "data:text/csv;charset=utf-8," 
       + headers.join(",") + "\n"
-      + plans.map(plan => {
+      + filteredPlans.map(plan => {
           const product = products.find(p => p.id === plan.productId);
           return [
             `"${plan.projectName}"`,
@@ -100,17 +125,18 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `生产计划-${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `生产计划-${timeFilter}-${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     
     toast({
       title: "导出成功",
-      description: "生产计划已成功导出为 CSV 文件。",
+      description: "已筛选的生产计划已成功导出为 CSV 文件。",
     });
   };
 
+  const allWeeks = [...new Set(initialPlans.map(p => p.week))].sort();
 
   return (
     <Card>
@@ -132,13 +158,26 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
               />
             </div>
              <div className="flex gap-2">
+               <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-40">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="选择时间" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allWeeks.map(week => (
+                     <SelectItem key={week} value={week}>{week.replace('-W', '年第')}周</SelectItem>
+                  ))}
+                  <SelectItem value="all">所有计划</SelectItem>
+                </SelectContent>
+              </Select>
+
               <Button variant="outline" onClick={handleImport}>
                 <Upload className="mr-2 h-4 w-4" />
-                导入计划
+                导入
               </Button>
                <Button variant="outline" onClick={handleExport}>
                  <Download className="mr-2 h-4 w-4" />
-                 导出计划
+                 导出
                </Button>
               <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -165,7 +204,7 @@ function ProductionPlanClient({ initialPlans, products: initialProducts }: Produ
               </TableRow>
             </TableHeader>
             <TableBody>
-              {plans.map((plan) => {
+              {filteredPlans.map((plan) => {
                 const product = products.find(p => p.id === plan.productId);
                 return (
                   <TableRow key={plan.projectName}>

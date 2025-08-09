@@ -205,9 +205,10 @@ export interface ProductionPlan {
 
 export const productionPlans: ProductionPlan[] = [
     { projectName: '出口订单-欧洲', productId: 'PROD-001', shippingDestination: '德国汉堡', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中', specialNotes: '客户要求加急处理，优先发货。' },
-    { projectName: '国内项目-A', productId: 'PROD-002', shippingDestination: '上海', week: '2024-W30', plannedQuantity: 25, status: '未开始' },
+    { projectName: '国内项目-A', productId: 'PROD-002', shippingDestination: '上海', week: '2024-W30', plannedQuantity: 25, status: '未开始', specialNotes: '正常排产' },
     { projectName: '出口订单-美洲', productId: 'PROD-001', shippingDestination: '美国洛杉矶', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成', specialNotes: '已于上周五完成发货。' },
-    { projectName: '国内项目-B', productId: 'PROD-003', shippingDestination: '深圳', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中', specialNotes: '物料有延迟，预计周三到齐。' },
+    { projectName: '国内项目-B', productId: 'PROD-003', shippingDestination: '深圳', week: '2024-W31', plannedQuantity: 100, actualQuantity: 0, status: '未开始', specialNotes: '物料有延迟，待物料到齐后开始。' },
+    { projectName: '国内项目-C', productId: 'PROD-002', shippingDestination: '武汉', week: '2024-W31', plannedQuantity: 30, actualQuantity: 0, status: '未开始', specialNotes: '加急订单。' },
 ];
 
 // Mock function to update inventory
