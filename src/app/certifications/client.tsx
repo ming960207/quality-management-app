@@ -94,7 +94,7 @@ export default function CertificationsClient({
     try {
       const newAttachments = await Promise.all(
         Array.from(values.attachmentFiles || []).map(async (file: any) => {
-          const url = await uploadFile(file, 'certification-attachments');
+          const url = await uploadFile(file, 'certification-attachments', '认证附件');
           return { name: file.name, url };
         })
       );
