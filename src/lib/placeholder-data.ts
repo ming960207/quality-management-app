@@ -1,4 +1,5 @@
-import { CheckCircle, ListTodo, FileCheck, Lightbulb, FileBadge, type LucideIcon } from 'lucide-react';
+
+import { CheckCircle, ListTodo, FileCheck, Lightbulb, FileBadge, type LucideIcon, Package } from 'lucide-react';
 
 export interface Kpi {
   title: string;
@@ -114,7 +115,16 @@ export const qualityIssues = [
     { id: 'Q-PROD-002', type: '生产', product: 'X-45型', description: '组装过程中螺丝扭力不足', status: '进行中', assignedTo: '李四', priority: '低', createdDate: '2024-07-21', progress: 30 },
 ];
 
-export const products = [
+export interface Product {
+    id: string;
+    name: string;
+    series: string;
+    inventory: number;
+    bomStatus: '已审核' | '设计中' | '待审核';
+    processStatus: '已发布' | '草稿';
+}
+
+export const products: Product[] = [
     { id: 'PROD-001', name: 'X-45型传感器', series: '传感器系列', inventory: 150, bomStatus: '已审核', processStatus: '已发布' },
     { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿' },
     { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布' },
@@ -139,3 +149,26 @@ export const certifications = [
     { id: 'CERT-003', product: 'A-1部件', certificationType: 'RoHS符合性', issuingBody: 'SGS', status: '已完成', applicationDate: '2024-06-20', expectedCompletionDate: '2024-07-05' },
     { id: 'CERT-004', product: 'X-45型传感器', certificationType: 'UKCA认证', issuingBody: 'BSI Group', status: '待提交', applicationDate: '2024-07-15', expectedCompletionDate: '2024-10-15' },
 ];
+
+export interface ProductionPlan {
+    id: string;
+    productId: string;
+    week: string; // e.g., "2024-W30"
+    plannedQuantity: number;
+    actualQuantity?: number;
+    status: '未开始' | '进行中' | '已完成';
+}
+
+export const productionPlans: ProductionPlan[] = [
+    { id: 'PP-001', productId: 'PROD-001', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中' },
+    { id: 'PP-002', productId: 'PROD-002', week: '2024-W30', plannedQuantity: 25, status: '未开始' },
+    { id: 'PP-003', productId: 'PROD-001', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成' },
+    { id: 'PP-004', productId: 'PROD-003', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中' },
+];
+
+// Mock function to update inventory
+export const updateInventory = (currentProducts: Product[], productId: string, producedQuantity: number): Product[] => {
+    return currentProducts.map(p =>
+        p.id === productId ? { ...p, inventory: p.inventory + producedQuantity } : p
+    );
+};

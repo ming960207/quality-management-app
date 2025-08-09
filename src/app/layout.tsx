@@ -27,6 +27,7 @@ import {
   Package,
   ListTodo,
   FileBadge,
+  CalendarCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -113,6 +114,14 @@ export default function RootLayout({
                       <Link href="/">
                         <LayoutDashboard />
                         <span>仪表盘</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="生产计划">
+                      <Link href="/production-plan">
+                        <CalendarCheck />
+                        <span>生产计划</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
