@@ -25,11 +25,10 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2 } from 'lucide-react';
-import { getProducts } from './actions';
+import { products } from '@/lib/placeholder-data';
 import { Input } from '@/components/ui/input';
 
-export default async function ProductsPage() {
-  const products = await getProducts();
+export default function ProductsPage() {
 
   return (
     <Card>
