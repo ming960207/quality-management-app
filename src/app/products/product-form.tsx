@@ -64,6 +64,9 @@ const productSchema = z.object({
     .any()
     .refine((files) => !files || Array.from(files).every(file => (file as File).size <= 10000000), `单个附件最大为 10MB.`)
     .optional(),
+  // These fields are included for data consistency but not directly edited in this form
+  processChartUrl: z.string().optional(),
+  bomUrl: z.string().optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;
@@ -87,6 +90,8 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
       inventory: 0,
       imageUrl: "",
       attachments: [],
+      processChartUrl: "",
+      bomUrl: "",
     },
   });
 
@@ -94,25 +99,29 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
   const attachmentFilesRef = form.register("attachmentFiles");
 
   useEffect(() => {
-    if (product) {
-      form.reset({
-        ...product,
-        attachments: product.attachments || [],
-        imageFile: undefined,
-        attachmentFiles: undefined,
-      });
-    } else {
-      form.reset({
-        name: "",
-        model: "",
-        code: "",
-        category: "自研",
-        inventory: 0,
-        imageUrl: "",
-        attachments: [],
-        imageFile: undefined,
-        attachmentFiles: undefined,
-      });
+    if (isOpen) {
+      if (product) {
+        form.reset({
+          ...product,
+          attachments: product.attachments || [],
+          imageFile: undefined,
+          attachmentFiles: undefined,
+        });
+      } else {
+        form.reset({
+          name: "",
+          model: "",
+          code: "",
+          category: "自研",
+          inventory: 0,
+          imageUrl: "",
+          attachments: [],
+          imageFile: undefined,
+          attachmentFiles: undefined,
+          processChartUrl: "",
+          bomUrl: "",
+        });
+      }
     }
   }, [product, form, isOpen]);
   
@@ -131,9 +140,9 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
     form.setValue("attachments", updatedAttachments, { shouldValidate: true });
   }
 
-  const handleSave = form.handleSubmit((values) => {
-    onSubmit(values);
-  });
+  const handleSave = () => {
+    form.handleSubmit(onSubmit)();
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
