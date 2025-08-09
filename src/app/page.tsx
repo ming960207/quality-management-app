@@ -135,18 +135,18 @@ export default function DashboardPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>问题ID</TableHead>
                 <TableHead>产品</TableHead>
+                <TableHead>项目名称</TableHead>
                 <TableHead>严重性</TableHead>
-                <TableHead>状态</TableHead>
+                <TableHead>问题描述</TableHead>
                 <TableHead>开启日期</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {recentIssues.map((issue) => (
                 <TableRow key={issue.id}>
-                  <TableCell className="font-medium">{issue.id}</TableCell>
                   <TableCell>{issue.product}</TableCell>
+                  <TableCell>{issue.projectName}</TableCell>
                   <TableCell>
                     <Badge
                       variant={
@@ -160,7 +160,7 @@ export default function DashboardPage() {
                       {issue.severity}
                     </Badge>
                   </TableCell>
-                  <TableCell>{issue.status}</TableCell>
+                  <TableCell>{issue.description}</TableCell>
                   <TableCell>{issue.openedDate}</TableCell>
                 </TableRow>
               ))}

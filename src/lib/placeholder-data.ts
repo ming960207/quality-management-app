@@ -72,10 +72,10 @@ export const productionReworkData = [
 
 
 export const recentIssues = [
-  { id: 'NC-2024-031', product: 'Z-99型', severity: '高', status: '分析中', openedDate: '2024-07-20' },
-  { id: 'NC-2024-030', product: 'X-45型', severity: '中', status: '方案已实施', openedDate: '2024-07-18' },
-  { id: 'NC-2024-029', product: 'A-1部件', severity: '严重', status: '已控制', openedDate: '2024-07-21' },
-  { id: 'NC-2024-028', product: 'Z-99型', severity: '低', status: '已关闭', openedDate: '2024-07-15' },
+  { id: 'NC-2024-031', product: 'Z-99型', projectName: 'Z-99升级项目', severity: '高', status: '分析中', openedDate: '2024-07-20', description: '最终测试期间歇性无响应' },
+  { id: 'NC-2024-030', product: 'X-45型', projectName: 'X-45常规生产', severity: '中', status: '方案已实施', openedDate: '2024-07-18', description: '传感器读数轻微漂移' },
+  { id: 'NC-2024-029', product: 'A-1部件', projectName: 'A-1新批次', severity: '严重', status: '已控制', openedDate: '2024-07-21', description: '外壳发现细微裂纹' },
+  { id: 'NC-2024-028', product: 'Z-99型', projectName: 'Z-99常规生产', severity: '低', status: '已关闭', openedDate: '2024-07-15', description: '标签粘贴位置不一致' },
 ];
 
 export const documents = [
