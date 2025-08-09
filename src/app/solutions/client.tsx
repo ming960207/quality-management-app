@@ -204,21 +204,23 @@ export default function SolutionsClient({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsSubmitting(true);
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        setIsSubmitting(true);
         try {
           const importedData = results.data as any[];
           for (const item of importedData) {
-            await addSolution({
-              projectName: item.projectName,
-              productId: item.productId,
-              status: item.status,
-              replacementParts: item.replacementParts,
-              notes: item.notes,
-            });
+            if (item.projectName && item.productId && item.status) {
+                await addSolution({
+                  projectName: item.projectName,
+                  productId: item.productId,
+                  status: item.status,
+                  replacementParts: item.replacementParts || '',
+                  notes: item.notes || '',
+                });
+            }
           }
           toast({
             title: '导入成功',
@@ -236,6 +238,7 @@ export default function SolutionsClient({
         }
       },
       error: (error: any) => {
+        setIsSubmitting(false);
         toast({
           title: '文件解析失败',
           description: error.message,
@@ -243,6 +246,7 @@ export default function SolutionsClient({
         });
       },
     });
+    e.target.value = '';
   };
 
   return (

@@ -203,23 +203,25 @@ export default function QualityIssuesClient({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsSubmitting(true);
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        setIsSubmitting(true);
         try {
           const importedData = results.data as any[];
           for (const item of importedData) {
-            await addQualityIssue({
-              projectName: item.projectName,
-              productId: item.productId,
-              type: item.type,
-              description: item.description,
-              priority: item.priority,
-              assignedTo: item.assignedTo,
-              status: item.status,
-            });
+            if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
+                await addQualityIssue({
+                  projectName: item.projectName,
+                  productId: item.productId,
+                  type: item.type,
+                  description: item.description,
+                  priority: item.priority,
+                  assignedTo: item.assignedTo,
+                  status: item.status || '待处理',
+                });
+            }
           }
           toast({
             title: '导入成功',
@@ -237,6 +239,7 @@ export default function QualityIssuesClient({
         }
       },
       error: (error: any) => {
+        setIsSubmitting(false);
         toast({
           title: '文件解析失败',
           description: error.message,
@@ -244,6 +247,7 @@ export default function QualityIssuesClient({
         });
       },
     });
+    e.target.value = '';
   };
 
   const renderTable = (issuesToRender: QualityIssue[]) => (

@@ -196,20 +196,22 @@ export default function ReworkClient({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsSubmitting(true);
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        setIsSubmitting(true);
         try {
           const importedData = results.data as any[];
           for (const item of importedData) {
-            await addRework({
-              projectName: item.projectName,
-              productId: item.productId,
-              quantity: parseInt(item.quantity, 10),
-              reworkDate: item.reworkDate,
-            });
+            if (item.projectName && item.productId && item.quantity && item.reworkDate) {
+                await addRework({
+                  projectName: item.projectName,
+                  productId: item.productId,
+                  quantity: parseInt(item.quantity, 10),
+                  reworkDate: item.reworkDate,
+                });
+            }
           }
           toast({
             title: '导入成功',
@@ -227,6 +229,7 @@ export default function ReworkClient({
         }
       },
       error: (error: any) => {
+        setIsSubmitting(false);
         toast({
           title: '文件解析失败',
           description: error.message,
@@ -234,6 +237,7 @@ export default function ReworkClient({
         });
       },
     });
+    e.target.value = '';
   };
 
   return (

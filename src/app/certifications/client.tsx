@@ -206,23 +206,26 @@ export default function CertificationsClient({
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-
+      
+      setIsSubmitting(true);
       Papa.parse(file, {
           header: true,
           skipEmptyLines: true,
           complete: async (results) => {
-              setIsSubmitting(true);
               try {
                   const importedData = results.data as any[];
                   for (const item of importedData) {
-                      await addCertification({
-                          productId: item.productId,
-                          certificationType: item.certificationType,
-                          issuingBody: item.issuingBody,
-                          status: item.status,
-                          applicationDate: item.applicationDate,
-                          expectedCompletionDate: item.expectedCompletionDate,
-                      });
+                      // Basic validation, can be improved
+                      if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
+                        await addCertification({
+                            productId: item.productId,
+                            certificationType: item.certificationType,
+                            issuingBody: item.issuingBody,
+                            status: item.status,
+                            applicationDate: item.applicationDate,
+                            expectedCompletionDate: item.expectedCompletionDate,
+                        });
+                      }
                   }
                   toast({
                       title: '导入成功',
@@ -240,6 +243,7 @@ export default function CertificationsClient({
               }
           },
           error: (error: any) => {
+              setIsSubmitting(false);
               toast({
                   title: '文件解析失败',
                   description: error.message,
@@ -247,6 +251,8 @@ export default function CertificationsClient({
               });
           },
       });
+      // Reset file input
+      e.target.value = '';
   };
 
   return (

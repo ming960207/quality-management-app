@@ -185,23 +185,25 @@ export default function WorkOrdersClient({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsSubmitting(true);
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        setIsSubmitting(true);
         try {
           const importedData = results.data as any[];
           for (const item of importedData) {
-            await addWorkOrder({
-              task: item.task,
-              productId: item.productId,
-              assignedTo: item.assignedTo,
-              priority: item.priority,
-              status: item.status,
-              dueDate: item.dueDate,
-              progress: parseInt(item.progress, 10) || 0,
-            });
+            if (item.task && item.assignedTo && item.priority && item.status && item.dueDate) {
+                await addWorkOrder({
+                  task: item.task,
+                  productId: item.productId || undefined,
+                  assignedTo: item.assignedTo,
+                  priority: item.priority,
+                  status: item.status,
+                  dueDate: item.dueDate,
+                  progress: parseInt(item.progress, 10) || 0,
+                });
+            }
           }
           toast({
             title: '导入成功',
@@ -219,6 +221,7 @@ export default function WorkOrdersClient({
         }
       },
       error: (error: any) => {
+        setIsSubmitting(false);
         toast({
           title: '文件解析失败',
           description: error.message,
@@ -226,6 +229,7 @@ export default function WorkOrdersClient({
         });
       },
     });
+    e.target.value = '';
   };
 
   return (

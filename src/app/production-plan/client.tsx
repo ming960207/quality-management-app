@@ -239,29 +239,24 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsSubmitting(true);
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        setIsSubmitting(true);
-        const productMap = new Map(products.map(p => [`${p.name} (${p.model})`, p.id]));
-
         try {
           const importedPlans = results.data as any[];
           for (const plan of importedPlans) {
-            const productId = productMap.get(plan.productNameAndModel) || plan.productId;
-            if (!productId) {
-                console.warn(`Skipping row due to missing product: ${plan.productNameAndModel}`);
-                continue;
+            if (plan.projectName && plan.productId && plan.week && plan.plannedQuantity) {
+                await addProductionPlan({
+                  projectName: plan.projectName,
+                  productId: plan.productId,
+                  week: plan.week,
+                  plannedQuantity: parseInt(plan.plannedQuantity, 10),
+                  shippingDestination: plan.shippingDestination || '',
+                  specialNotes: plan.specialNotes || '',
+                });
             }
-            await addProductionPlan({
-              projectName: plan.projectName,
-              productId: productId,
-              week: plan.week,
-              plannedQuantity: parseInt(plan.plannedQuantity, 10),
-              shippingDestination: plan.shippingDestination,
-              specialNotes: plan.specialNotes,
-            });
           }
           toast({
             title: '导入成功',
@@ -279,6 +274,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         }
       },
       error: (error: any) => {
+        setIsSubmitting(false);
         toast({
           title: '文件解析失败',
           description: error.message,
@@ -286,6 +282,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         });
       },
     });
+    e.target.value = '';
   };
 
   const allWeeks = [...new Set(initialPlans.map(p => p.week))].sort();

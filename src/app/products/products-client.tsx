@@ -184,21 +184,23 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         const file = e.target.files?.[0];
         if (!file) return;
 
+        setIsSubmitting(true);
         Papa.parse(file, {
             header: true,
             skipEmptyLines: true,
             complete: async (results) => {
-                setIsSubmitting(true);
                 try {
                     const importedProducts = results.data as any[];
                     for (const product of importedProducts) {
-                        await addProduct({
-                            name: product.name,
-                            model: product.model,
-                            code: product.code,
-                            category: product.category,
-                            inventory: parseInt(product.inventory, 10) || 0,
-                        });
+                        if (product.name && product.model && product.code && product.category && product.inventory) {
+                            await addProduct({
+                                name: product.name,
+                                model: product.model,
+                                code: product.code,
+                                category: product.category,
+                                inventory: parseInt(product.inventory, 10) || 0,
+                            });
+                        }
                     }
                     toast({
                         title: '导入成功',
@@ -216,6 +218,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 }
             },
             error: (error: any) => {
+                setIsSubmitting(false);
                 toast({
                     title: '文件解析失败',
                     description: error.message,
@@ -223,6 +226,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 });
             },
         });
+        e.target.value = '';
     };
 
 
