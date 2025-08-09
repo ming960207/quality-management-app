@@ -164,6 +164,8 @@ export const products: Product[] = [
         model: 'A-1-B', 
         code: 'ACC-A1-B-003',
         category: 'OEM',
+        processChartUrl: '#',
+        bomUrl: '#',
         attachments: [],
         imageUrl: 'https://placehold.co/600x400.png',
         inventory: 300,
@@ -198,13 +200,14 @@ export interface ProductionPlan {
     plannedQuantity: number;
     actualQuantity?: number;
     status: '未开始' | '进行中' | '已完成';
+    specialNotes?: string;
 }
 
 export const productionPlans: ProductionPlan[] = [
-    { projectName: '出口订单-欧洲', productId: 'PROD-001', shippingDestination: '德国汉堡', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中' },
+    { projectName: '出口订单-欧洲', productId: 'PROD-001', shippingDestination: '德国汉堡', week: '2024-W30', plannedQuantity: 50, actualQuantity: 10, status: '进行中', specialNotes: '客户要求加急处理，优先发货。' },
     { projectName: '国内项目-A', productId: 'PROD-002', shippingDestination: '上海', week: '2024-W30', plannedQuantity: 25, status: '未开始' },
-    { projectName: '出口订单-美洲', productId: 'PROD-001', shippingDestination: '美国洛杉矶', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成' },
-    { projectName: '国内项目-B', productId: 'PROD-003', shippingDestination: '深圳', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中' },
+    { projectName: '出口订单-美洲', productId: 'PROD-001', shippingDestination: '美国洛杉矶', week: '2024-W29', plannedQuantity: 40, actualQuantity: 40, status: '已完成', specialNotes: '已于上周五完成发货。' },
+    { projectName: '国内项目-B', productId: 'PROD-003', shippingDestination: '深圳', week: '2024-W30', plannedQuantity: 100, actualQuantity: 50, status: '进行中', specialNotes: '物料有延迟，预计周三到齐。' },
 ];
 
 // Mock function to update inventory
