@@ -36,7 +36,7 @@ export async function getProducts(): Promise<Product[]> {
     // Ensure the database is seeded
     await seedProducts();
     
-    const snapshot = await db.collection('products').get();
+    const snapshot = await db.collection('products').orderBy('name').get();
     if (snapshot.empty) {
       console.log('No products found in Firestore.');
       return [];
@@ -53,14 +53,42 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
-export async function addProduct(productData: Omit<Product, 'id'>) {
+export async function addProduct(productData: Omit<Product, 'id' | 'attachments'>) {
     try {
-        const docRef = await db.collection('products').add(productData);
+        const docRef = await db.collection('products').add({
+            ...productData,
+            attachments: [], // Start with empty attachments
+        });
         console.log("Document written with ID: ", docRef.id);
         revalidatePath('/products'); // Revalidate the products page to show the new product
         return { success: true, id: docRef.id };
     } catch (error) {
         console.error("Error adding document: ", error);
         return { success: false, error: "Failed to add product" };
+    }
+}
+
+export async function updateProduct(id: string, productData: Omit<Product, 'id' | 'attachments'>) {
+    try {
+        const productRef = db.collection('products').doc(id);
+        await productRef.update(productData);
+        console.log("Document updated with ID: ", id);
+        revalidatePath('/products');
+        return { success: true };
+    } catch (error) {
+        console.error("Error updating document: ", error);
+        return { success: false, error: "Failed to update product" };
+    }
+}
+
+export async function deleteProduct(id: string) {
+    try {
+        await db.collection('products').doc(id).delete();
+        console.log("Document deleted with ID: ", id);
+        revalidatePath('/products');
+        return { success: true };
+    } catch (error) {
+        console.error("Error deleting document: ", error);
+        return { success: false, error: "Failed to delete product" };
     }
 }
