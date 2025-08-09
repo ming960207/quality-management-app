@@ -117,6 +117,30 @@ export default function RootLayout({
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="质量问题台账">
+                      <Link href="/quality-issues">
+                        <ClipboardCheck />
+                        <span>质量问题台账</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="送检认证">
+                      <Link href="/certifications">
+                        <FileBadge />
+                        <span>送检认证</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="解决方案台账">
+                      <Link href="/solutions">
+                        <Lightbulb />
+                        <span>解决方案台账</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                    <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip="产品管理">
                       <Link href="/products">
@@ -134,26 +158,10 @@ export default function RootLayout({
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="质量问题台账">
-                      <Link href="/quality-issues">
-                        <ClipboardCheck />
-                        <span>质量问题台账</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
                     <SidebarMenuButton asChild tooltip="任务工单">
                       <Link href="/work-orders">
                         <ListTodo />
                         <span>任务工单</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="送检认证">
-                      <Link href="/certifications">
-                        <FileBadge />
-                        <span>送检认证</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -162,14 +170,6 @@ export default function RootLayout({
                       <Link href="/documents">
                         <FileText />
                         <span>文档中心</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="解决方案台账">
-                      <Link href="/solutions">
-                        <Lightbulb />
-                        <span>解决方案台账</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -269,3 +269,6 @@ export default function RootLayout({
 
     
 
+
+
+    
