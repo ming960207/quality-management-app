@@ -26,7 +26,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -103,7 +102,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             // 3. Combine attachments and create final product data
             const finalAttachments = [...(values.attachments || []), ...newAttachments];
 
-            // All values from the form are in the 'values' object due to the zod schema
             const productData = {
                 ...values,
                 imageUrl,
@@ -140,11 +138,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     
     const handleDeleteConfirm = async () => {
         if (!selectedProduct) return;
-
-        // Optimistic UI update can be tricky with server actions and revalidation.
-        // It's safer to just call the action and let revalidation handle the UI update.
-        // setProducts(products.filter(p => p.id !== selectedProduct.id));
-
         setIsSubmitting(true);
         try {
             const result = await deleteProduct(selectedProduct.id);
@@ -155,13 +148,10 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     description: `产品 "${selectedProduct.name}" 已被删除。`,
                 });
                 setIsDeleteDialogOpen(false);
-                // The router.refresh() will trigger a re-fetch of the data on the page
                  startTransition(() => {
                     router.refresh();
                 });
             } else {
-                // If it fails, we shouldn't have changed the UI optimistically
-                // setProducts(initialProducts); // Or refetch
                 throw new Error(result.error || "删除失败");
             }
         } catch (error: any) {

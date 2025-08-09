@@ -32,7 +32,7 @@ import {
 import type { Product } from "@/lib/placeholder-data";
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Trash2, Paperclip, X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
@@ -64,10 +64,6 @@ const productSchema = z.object({
     .any()
     .refine((files) => !files || Array.from(files).every(file => (file as File).size <= 10000000), `单个附件最大为 10MB.`)
     .optional(),
-  // These fields are part of the Product type but not explicitly on the form for editing URLs.
-  // We include them in the schema to ensure they are handled correctly by react-hook-form.
-  processChartUrl: z.string().optional(),
-  bomUrl: z.string().optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productSchema>;
@@ -91,8 +87,6 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
       inventory: 0,
       imageUrl: "",
       attachments: [],
-      processChartUrl: "",
-      bomUrl: "",
     },
   });
 
@@ -102,7 +96,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
   useEffect(() => {
     if (product) {
       form.reset({
-        ...product, // This will spread all fields from the product object
+        ...product,
         attachments: product.attachments || [],
         imageFile: undefined,
         attachmentFiles: undefined,
@@ -118,8 +112,6 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
         attachments: [],
         imageFile: undefined,
         attachmentFiles: undefined,
-        processChartUrl: "",
-        bomUrl: "",
       });
     }
   }, [product, form]);
@@ -139,6 +131,13 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
     form.setValue("attachments", updatedAttachments, { shouldValidate: true });
   }
 
+  const handleSave = async () => {
+    const isValid = await form.trigger();
+    if (isValid) {
+      onSubmit(form.getValues());
+    }
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -149,7 +148,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-1">
+          <form className="space-y-6 p-1">
             <FormField
               control={form.control}
               name="imageFile"
@@ -298,7 +297,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="button" onClick={handleSave} disabled={isSubmitting}>
                 {isSubmitting ? '保存中...' : '保存'}
                 </Button>
             </DialogFooter>
