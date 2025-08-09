@@ -1,18 +1,20 @@
-// DO NOT MODIFY. This is a generated file.
+'use server';
 import { ai } from '../genkit';
 import { z } from 'zod';
-import { reportFlow } from '@genkit-ai/next/server';
 
-export const reportGenerator = reportFlow({
-  name: 'reportGenerator',
-  inputSchema: z.object({ topic: z.string() }),
-  outputSchema: z.string(),
-},
-async ({ topic }) => {
-  // This is a mock implementation.
-  // In a real scenario, this would involve complex reasoning and generation.
-  await new Promise(res => setTimeout(res, 1500));
-  return `
+const ReportInputSchema = z.object({ topic: z.string() });
+
+export const reportGeneratorFlow = ai.defineFlow(
+  {
+    name: 'reportGenerator',
+    inputSchema: ReportInputSchema,
+    outputSchema: z.string(),
+  },
+  async ({ topic }) => {
+    // This is a mock implementation.
+    // In a real scenario, this would involve complex reasoning and generation.
+    await new Promise(res => setTimeout(res, 1500));
+    return `
 # Regulatory Report on ${topic}
 
 ## 1. Introduction
@@ -31,3 +33,7 @@ The production line for ${topic} is operating within specified quality limits. C
     `;
   }
 );
+
+export async function reportGenerator(topic: z.infer<typeof ReportInputSchema>) {
+  return await reportGeneratorFlow(topic);
+}
