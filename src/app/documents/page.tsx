@@ -31,9 +31,9 @@ export default function DocumentsPage() {
       <CardHeader>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Document Central</CardTitle>
+            <CardTitle>文档中心</CardTitle>
             <CardDescription>
-              Manage all product-related technical documents, standards, and records.
+              管理所有产品相关的技术文档、标准和记录。
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -41,13 +41,13 @@ export default function DocumentsPage() {
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Search documents..."
+                placeholder="搜索文档..."
                 className="pl-8 sm:w-64"
               />
             </div>
             <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
-              New Document
+              新文档
             </Button>
           </div>
         </div>
@@ -57,13 +57,13 @@ export default function DocumentsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Modified</TableHead>
+                <TableHead>名称</TableHead>
+                <TableHead>类型</TableHead>
+                <TableHead>版本</TableHead>
+                <TableHead>状态</TableHead>
+                <TableHead>最后修改</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">操作</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -81,13 +81,13 @@ export default function DocumentsPage() {
                   <TableCell>
                     <Badge
                       variant={
-                        doc.status === 'Active'
+                        doc.status === '生效中'
                           ? 'default'
-                          : doc.status === 'Archived'
+                          : doc.status === '已归档'
                           ? 'secondary'
                           : 'outline'
                       }
-                      className={doc.status === 'Active' ? 'bg-green-600' : ''}
+                      className={doc.status === '生效中' ? 'bg-green-600' : ''}
                     >
                       {doc.status}
                     </Badge>
@@ -98,14 +98,14 @@ export default function DocumentsPage() {
                       <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                           <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                          <span className="sr-only">切换菜单</span>
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View</DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>Download</DropdownMenuItem>
-                        <DropdownMenuItem>History</DropdownMenuItem>
+                        <DropdownMenuItem>查看</DropdownMenuItem>
+                        <DropdownMenuItem>编辑</DropdownMenuItem>
+                        <DropdownMenuItem>下载</DropdownMenuItem>
+                        <DropdownMenuItem>历史</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

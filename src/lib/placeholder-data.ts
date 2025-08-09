@@ -12,80 +12,80 @@ export interface Kpi {
 
 export const kpiData: Kpi[] = [
   {
-    title: 'FPY (First Pass Yield)',
+    title: 'FPY (首次通过率)',
     value: '98.5%',
     icon: Target,
-    trend: { direction: 'up', label: '+1.2% from last month' },
+    trend: { direction: 'up', label: '比上月增长1.2%' },
   },
   {
-    title: 'Process Capability (Cpk)',
+    title: '过程能力 (Cpk)',
     value: '1.42',
     icon: CheckCircle,
-    trend: { direction: 'up', label: '+0.05 from last quarter' },
+    trend: { direction: 'up', label: '比上季度增加0.05' },
   },
   {
-    title: 'Open NC Reports',
+    title: '未关闭的NC报告',
     value: '3',
     icon: AlertTriangle,
-    trend: { direction: 'down', label: '-2 from last week' },
+    trend: { direction: 'down', label: '比上周减少2' },
   },
   {
-    title: 'Certifications In Progress',
+    title: '进行中的认证',
     value: '5',
     icon: GanttChart,
-    trend: { direction: 'stable', label: 'On track' },
+    trend: { direction: 'stable', label: '进行中' },
   },
 ];
 
 export const yieldTrend = [
-  { month: 'January', yield: 95.2 },
-  { month: 'February', yield: 96.1 },
-  { month: 'March', yield: 96.5 },
-  { month: 'April', yield: 97.3 },
-  { month: 'May', yield: 97.9 },
-  { month: 'June', yield: 98.5 },
+  { month: '一月', yield: 95.2 },
+  { month: '二月', yield: 96.1 },
+  { month: '三月', yield: 96.5 },
+  { month: '四月', yield: 97.3 },
+  { month: '五月', yield: 97.9 },
+  { month: '六月', yield: 98.5 },
 ];
 
 export const ppmTrend = [
-  { month: 'January', ppm: 120 },
-  { month: 'February', ppm: 110 },
-  { month: 'March', ppm: 95 },
-  { month: 'April', ppm: 75 },
-  { month: 'May', ppm: 60 },
-  { month: 'June', ppm: 45 },
+  { month: '一月', ppm: 120 },
+  { month: '二月', ppm: 110 },
+  { month: '三月', ppm: 95 },
+  { month: '四月', ppm: 75 },
+  { month: '五月', ppm: 60 },
+  { month: '六月', ppm: 45 },
 ];
 
 export const recentIssues = [
-  { id: 'NC-2024-031', product: 'Model Z-99', severity: 'High', status: 'Analysis', openedDate: '2024-07-20' },
-  { id: 'NC-2024-030', product: 'Model X-45', severity: 'Medium', status: 'Solution Implemented', openedDate: '2024-07-18' },
-  { id: 'NC-2024-029', product: 'Component A-1', severity: 'Critical', status: 'Containment', openedDate: '2024-07-21' },
-  { id: 'NC-2024-028', product: 'Model Z-99', severity: 'Low', status: 'Closed', openedDate: '2024-07-15' },
+  { id: 'NC-2024-031', product: 'Z-99型', severity: '高', status: '分析中', openedDate: '2024-07-20' },
+  { id: 'NC-2024-030', product: 'X-45型', severity: '中', status: '方案已实施', openedDate: '2024-07-18' },
+  { id: 'NC-2024-029', product: 'A-1部件', severity: '严重', status: '已控制', openedDate: '2024-07-21' },
+  { id: 'NC-2024-028', product: 'Z-99型', severity: '低', status: '已关闭', openedDate: '2024-07-15' },
 ];
 
 export const documents = [
-  { id: 'DOC001', name: 'TS-16949 Quality Manual', type: 'Manual', version: 'v3.2', status: 'Active', lastModified: '2024-06-15' },
-  { id: 'DOC002', name: 'Control Plan - Model X-45', type: 'Control Plan', version: 'v1.5', status: 'Active', lastModified: '2024-07-01' },
-  { id: 'DOC003', name: 'FMEA - Model Z-99', type: 'FMEA', version: 'v2.0', status: 'Active', lastModified: '2024-05-30' },
-  { id: 'DOC004', name: 'ISO 9001:2015 Certificate', type: 'Certificate', version: 'N/A', status: 'Active', lastModified: '2023-09-01' },
-  { id: 'DOC005', name: 'Work Instruction - Soldering', type: 'WI', version: 'v1.0', status: 'Archived', lastModified: '2022-01-20' },
+  { id: 'DOC001', name: 'TS-16949质量手册', type: '手册', version: 'v3.2', status: '生效中', lastModified: '2024-06-15' },
+  { id: 'DOC002', name: '控制计划 - X-45型', type: '控制计划', version: 'v1.5', status: '生效中', lastModified: '2024-07-01' },
+  { id: 'DOC003', name: 'FMEA - Z-99型', type: 'FMEA', version: 'v2.0', status: '生效中', lastModified: '2024-05-30' },
+  { id: 'DOC004', name: 'ISO 9001:2015证书', type: '证书', version: 'N/A', status: '生效中', lastModified: '2023-09-01' },
+  { id: 'DOC005', name: '作业指导书 - 焊接', type: '作业指导书', version: 'v1.0', status: '已归档', lastModified: '2022-01-20' },
 ];
 
 export const solutions = [
-  { id: 'SOL001', title: 'Component Misalignment on PCB Assembly', product: 'Model X-45', severity: 'High', status: 'Closed', description: 'Recurring issue of component C23 being misaligned after reflow soldering process.', rootCause: 'Incorrect solder paste stencil aperture design causing uneven paste deposition.', correctiveAction: 'Redesigned stencil with modified aperture dimensions. Implemented 100% 3D SPI post-printing.', lessonsLearned: 'Stencil design must be reviewed by process engineering for all new NPI projects.' },
-  { id: 'SOL002', title: 'Cosmetic Defects on Housing Unit', product: 'Model Z-99', severity: 'Medium', status: 'Closed', description: 'Scratches and flow marks observed on the plastic housing after injection molding.', rootCause: 'Inadequate mold temperature and insufficient cooling time.', correctiveAction: 'Increased mold temperature by 10°C and extended cooling cycle by 3 seconds. Added operator visual inspection guide.', lessonsLearned: 'Molding parameters need to be validated with a larger sample size during process setup.' },
-  { id: 'SOL003', title: 'Intermittent Power Failure', product: 'Power-Unit-A', severity: 'Critical', status: 'Analysis', description: 'Units failing during final functional test, losing power intermittently.', rootCause: 'TBD', correctiveAction: 'TBD', lessonsLearned: 'TBD' },
+  { id: 'SOL001', title: 'PCB组装中元件错位', product: 'X-45型', severity: '高', status: '已关闭', description: '回流焊后元件C23反复出现错位问题。', rootCause: '焊膏钢网开孔设计不当，导致焊膏沉积不均。', correctiveAction: '重新设计钢网，修改开孔尺寸。实施100% 3D SPI印刷后检查。', lessonsLearned: '所有新产品导入项目的钢网设计必须由工艺工程审核。' },
+  { id: 'SOL002', title: '外壳单元外观缺陷', product: 'Z-99型', severity: '中', status: '已关闭', description: '注塑后塑料外壳上观察到划痕和流痕。', rootCause: '模具温度不足，冷却时间不够。', correctiveAction: '将模具温度提高10°C，并将冷却周期延长3秒。增加了操作员目视检查指南。', lessonsLearned: '在工艺设置过程中，需要用更大的样本量来验证成型参数。' },
+  { id: 'SOL003', title: '间歇性电源故障', product: '电源单元-A', severity: '严重', status: '分析中', description: '单元在最终功能测试期间出现故障，间歇性断电。', rootCause: '待定', correctiveAction: '待定', lessonsLearned: '待定' },
 ];
 
 export const users = [
-  { id: 1, name: 'Mingchang Peng', email: 'm.peng@qflow.dev', role: 'Admin', status: 'Active', avatar: 'https://placehold.co/100x100.png' },
-  { id: 2, name: 'Jane Doe', email: 'j.doe@qflow.dev', role: 'Team Member', status: 'Active', avatar: 'https://placehold.co/100x100.png' },
-  { id: 3, name: 'John Smith', email: 'j.smith@qflow.dev', role: 'Team Member', status: 'Active', avatar: 'https://placehold.co/100x100.png' },
-  { id: 4, name: 'Emily White', email: 'e.white@qflow.dev', role: 'Read-only', status: 'Inactive', avatar: 'https://placehold.co/100x100.png' },
+  { id: 1, name: 'Mingchang Peng', email: 'm.peng@qflow.dev', role: '管理员', status: '活跃', avatar: 'https://placehold.co/100x100.png' },
+  { id: 2, name: 'Jane Doe', email: 'j.doe@qflow.dev', role: '团队成员', status: '活跃', avatar: 'https://placehold.co/100x100.png' },
+  { id: 3, name: 'John Smith', email: 'j.smith@qflow.dev', role: '团队成员', status: '活跃', avatar: 'https://placehold.co/100x100.png' },
+  { id: 4, name: 'Emily White', email: 'e.white@qflow.dev', role: '只读', status: '不活跃', avatar: 'https://placehold.co/100x100.png' },
 ];
 
 export const notifications = [
-    { id: 1, title: 'Issue NC-2024-029 Assigned', description: 'You have been assigned to investigate a critical issue.', read: false },
-    { id: 2, title: 'Document Expiring Soon', description: 'ISO 9001:2015 Certificate will expire in 30 days.', read: false },
-    { id: 3, title: 'Report Ready for Review', description: 'Monthly Quality Report is now available.', read: true },
-    { id: 4, title: 'New Solution Added', description: 'A new solution for "Cosmetic Defects" has been closed and added to the library.', read: true },
+    { id: 1, title: '已分配问题NC-2024-029', description: '您已被指派调查一个严重问题。', read: false },
+    { id: 2, title: '文档即将过期', description: 'ISO 9001:2015证书将在30天后过期。', read: false },
+    { id: 3, title: '报告可供审阅', description: '月度质量报告现已可用。', read: true },
+    { id: 4, title: '已添加新解决方案', description: '针对“外观缺陷”的新解决方案已关闭并添加到库中。', read: true },
 ];

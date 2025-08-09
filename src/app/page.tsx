@@ -31,7 +31,7 @@ import type { ChartConfig } from '@/components/ui/chart';
 
 const yieldChartConfig = {
   yield: {
-    label: 'Yield',
+    label: '产出率',
     color: 'hsl(var(--chart-1))',
   },
 } satisfies ChartConfig;
@@ -73,8 +73,8 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>First Pass Yield (FPY) Trend</CardTitle>
-            <CardDescription>Monthly yield rate over the last 6 months.</CardDescription>
+            <CardTitle>首次通过率 (FPY) 趋势</CardTitle>
+            <CardDescription>过去6个月的月度产出率。</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={yieldChartConfig} className="h-64 w-full">
@@ -99,8 +99,8 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>PPM (Parts Per Million) Trend</CardTitle>
-            <CardDescription>Defective parts trend over the last 6 months.</CardDescription>
+            <CardTitle>PPM (百万分率) 趋势</CardTitle>
+            <CardDescription>过去6个月次品率趋势。</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={ppmChartConfig} className="h-64 w-full">
@@ -140,18 +140,18 @@ export default function DashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent Quality Issues</CardTitle>
-          <CardDescription>A list of recently opened quality issues.</CardDescription>
+          <CardTitle>近期质量问题</CardTitle>
+          <CardDescription>最近开启的质量问题列表。</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Issue ID</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Severity</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Opened</TableHead>
+                <TableHead>问题ID</TableHead>
+                <TableHead>产品</TableHead>
+                <TableHead>严重性</TableHead>
+                <TableHead>状态</TableHead>
+                <TableHead>开启日期</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -162,9 +162,9 @@ export default function DashboardPage() {
                   <TableCell>
                     <Badge
                       variant={
-                        issue.severity === 'Critical'
+                        issue.severity === '严重'
                           ? 'destructive'
-                          : issue.severity === 'High'
+                          : issue.severity === '高'
                           ? 'secondary'
                           : 'outline'
                       }

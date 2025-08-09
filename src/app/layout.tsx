@@ -35,9 +35,9 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 
 export const metadata: Metadata = {
-  title: 'Q-Flow - Quality Engineering Hub',
+  title: 'Q-Flow - 质量工程中心',
   description:
-    'A personal work website for a Quality Assurance Engineer to boost efficiency, knowledge management, and collaboration.',
+    '一个为质量保证工程师打造的个人工作网站，旨在提高效率、知识管理和协作。',
 };
 
 export default function RootLayout({
@@ -46,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="zh-CN" className="dark">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -69,34 +69,34 @@ export default function RootLayout({
             <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Dashboard">
+                  <SidebarMenuButton asChild tooltip="仪表盘">
                     <Link href="/">
                       <LayoutDashboard />
-                      <span>Dashboard</span>
+                      <span>仪表盘</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Document Central">
+                  <SidebarMenuButton asChild tooltip="文档中心">
                     <Link href="/documents">
                       <FileText />
-                      <span>Document Central</span>
+                      <span>文档中心</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Solution Library">
+                  <SidebarMenuButton asChild tooltip="解决方案库">
                     <Link href="/solutions">
                       <Lightbulb />
-                      <span>Solution Library</span>
+                      <span>解决方案库</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="AI Report Assistant">
+                  <SidebarMenuButton asChild tooltip="AI报告助手">
                     <Link href="/reporter">
                       <BotMessageSquare />
-                      <span>AI Report Assistant</span>
+                      <span>AI报告助手</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -106,10 +106,10 @@ export default function RootLayout({
               <Separator className="my-1" />
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Settings">
+                  <SidebarMenuButton asChild tooltip="设置">
                     <Link href="/settings">
                       <Settings />
-                      <span>Settings</span>
+                      <span>设置</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -118,7 +118,7 @@ export default function RootLayout({
                     <Avatar className="h-8 w-8">
                       <AvatarImage
                         src="https://placehold.co/100x100.png"
-                        alt="User Avatar"
+                        alt="用户头像"
                         data-ai-hint="profile picture"
                       />
                       <AvatarFallback>MP</AvatarFallback>
@@ -126,7 +126,7 @@ export default function RootLayout({
                     <div className="flex flex-col text-left">
                       <span className="text-sm font-semibold">Mingchang Peng</span>
                       <span className="text-xs text-sidebar-foreground/70">
-                        QA Engineer
+                        质量保证工程师
                       </span>
                     </div>
                   </SidebarMenuButton>
@@ -143,12 +143,12 @@ export default function RootLayout({
                     <Badge variant="destructive" className="absolute -right-1 -top-1 h-4 min-w-4 justify-center p-0.5 text-xs">
                       {notifications.filter((n) => !n.read).length}
                     </Badge>
-                    <span className="sr-only">Notifications</span>
+                    <span className="sr-only">通知</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 p-0">
                   <div className="p-4">
-                    <h4 className="font-medium">Notifications</h4>
+                    <h4 className="font-medium">通知</h4>
                   </div>
                   <Separator />
                   <div className="max-h-96 overflow-y-auto">
@@ -165,7 +165,7 @@ export default function RootLayout({
                    <Separator />
                   <div className="p-2 text-center">
                      <Button variant="link" size="sm" asChild>
-                       <Link href="/settings#notifications">View all</Link>
+                       <Link href="/settings#notifications">查看全部</Link>
                      </Button>
                   </div>
                 </PopoverContent>
@@ -173,7 +173,7 @@ export default function RootLayout({
               <Button variant="outline" size="icon" asChild>
                  <Link href="/settings">
                     <User className="h-5 w-5" />
-                    <span className="sr-only">User Profile</span>
+                    <span className="sr-only">用户资料</span>
                  </Link>
               </Button>
             </header>

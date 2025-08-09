@@ -18,10 +18,9 @@ export default function ReporterPage() {
               <BotMessageSquare className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <CardTitle>AI Report Assistant</CardTitle>
+              <CardTitle>AI报告助手</CardTitle>
               <CardDescription>
-                Generate regulatory reports by providing a topic. The AI will
-                compose a report based on available documentation.
+                通过提供主题生成监管报告。AI将根据现有文档撰写报告。
               </CardDescription>
             </div>
           </CardHeader>
@@ -34,9 +33,9 @@ export default function ReporterPage() {
       <div className="lg:col-span-2">
         <Card className="h-full">
           <CardHeader>
-            <CardTitle>Generated Report</CardTitle>
+            <CardTitle>生成的报告</CardTitle>
             <CardDescription>
-              The AI-generated report will appear below.
+              AI生成的报告将显示在下方。
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -45,7 +44,7 @@ export default function ReporterPage() {
               className="prose prose-sm dark:prose-invert max-w-none rounded-lg border bg-muted/20 p-4 min-h-[400px]"
             >
               <p className="text-muted-foreground">
-                Your report will be displayed here once generated...
+                报告生成后将在此处显示...
               </p>
             </div>
           </CardContent>

@@ -34,46 +34,46 @@ export default function SettingsPage() {
   return (
     <Tabs defaultValue="profile" className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your account and application settings.</p>
+        <h1 className="text-3xl font-bold tracking-tight">设置</h1>
+        <p className="text-muted-foreground">管理您的账户和应用设置。</p>
       </div>
       <TabsList>
-        <TabsTrigger value="profile">Profile</TabsTrigger>
-        <TabsTrigger value="users">Users</TabsTrigger>
-        <TabsTrigger value="notifications">Notifications</TabsTrigger>
+        <TabsTrigger value="profile">个人资料</TabsTrigger>
+        <TabsTrigger value="users">用户</TabsTrigger>
+        <TabsTrigger value="notifications">通知</TabsTrigger>
       </TabsList>
       <TabsContent value="profile">
         <Card>
           <CardHeader>
-            <CardTitle>Profile</CardTitle>
+            <CardTitle>个人资料</CardTitle>
             <CardDescription>
-              Update your personal information and password.
+              更新您的个人信息和密码。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="name">全名</Label>
                 <Input id="name" defaultValue="Mingchang Peng" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">电子邮件</Label>
                 <Input id="email" type="email" defaultValue="m.peng@qflow.dev" />
               </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
                <div className="space-y-2">
-                <Label htmlFor="current-password">Current Password</Label>
+                <Label htmlFor="current-password">当前密码</Label>
                 <Input id="current-password" type="password" />
               </div>
                <div className="space-y-2">
-                <Label htmlFor="new-password">New Password</Label>
+                <Label htmlFor="new-password">新密码</Label>
                 <Input id="new-password" type="password" />
               </div>
             </div>
           </CardContent>
           <CardContent className="border-t pt-6">
-            <Button>Save Changes</Button>
+            <Button>保存更改</Button>
           </CardContent>
         </Card>
       </TabsContent>
@@ -82,14 +82,14 @@ export default function SettingsPage() {
           <CardHeader>
              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle>User Management</CardTitle>
+                  <CardTitle>用户管理</CardTitle>
                   <CardDescription>
-                    Manage team members and their roles.
+                    管理团队成员及其角色。
                   </CardDescription>
                 </div>
                 <Button>
                   <PlusCircle className="mr-2 h-4 w-4" />
-                  Invite User
+                  邀请用户
                 </Button>
             </div>
           </CardHeader>
@@ -97,11 +97,11 @@ export default function SettingsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>用户</TableHead>
+                  <TableHead>角色</TableHead>
+                  <TableHead>状态</TableHead>
                   <TableHead>
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">操作</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -123,7 +123,7 @@ export default function SettingsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={user.role === 'Admin' ? 'destructive' : 'secondary'}>{user.role}</Badge>
+                      <Badge variant={user.role === '管理员' ? 'destructive' : 'secondary'}>{user.role}</Badge>
                     </TableCell>
                     <TableCell>{user.status}</TableCell>
                     <TableCell>
@@ -131,12 +131,12 @@ export default function SettingsPage() {
                         <DropdownMenuTrigger asChild>
                           <Button aria-haspopup="true" size="icon" variant="ghost">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">切换菜单</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>Edit Role</DropdownMenuItem>
-                          <DropdownMenuItem>Deactivate</DropdownMenuItem>
+                          <DropdownMenuItem>编辑角色</DropdownMenuItem>
+                          <DropdownMenuItem>停用</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -150,30 +150,30 @@ export default function SettingsPage() {
       <TabsContent value="notifications" id="notifications">
         <Card>
           <CardHeader>
-            <CardTitle>Notifications</CardTitle>
+            <CardTitle>通知</CardTitle>
             <CardDescription>
-              Manage your notification preferences and view history.
+              管理您的通知首选项并查看历史记录。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-4">
-              <h3 className="font-medium">Email Notifications</h3>
+              <h3 className="font-medium">邮件通知</h3>
               <div className="flex items-center justify-between rounded-lg border p-4">
-                <p className="text-sm">New task assignments</p>
+                <p className="text-sm">新任务分配</p>
                 <Switch defaultChecked/>
               </div>
               <div className="flex items-center justify-between rounded-lg border p-4">
-                <p className="text-sm">Issue status updates</p>
+                <p className="text-sm">问题状态更新</p>
                 <Switch defaultChecked/>
               </div>
               <div className="flex items-center justify-between rounded-lg border p-4">
-                <p className="text-sm">Weekly report summaries</p>
+                <p className="text-sm">每周报告摘要</p>
                 <Switch />
               </div>
             </div>
              <Separator />
              <div className="space-y-4">
-               <h3 className="font-medium">Notification History</h3>
+               <h3 className="font-medium">通知历史</h3>
                 <div className="space-y-2">
                   {notifications.map((notification) => (
                     <div key={notification.id} className="flex items-start gap-3 rounded-lg border p-3">
