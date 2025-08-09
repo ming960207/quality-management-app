@@ -28,10 +28,10 @@ import {
 import { products } from '@/lib/placeholder-data';
 import type { Product } from '@/lib/placeholder-data';
 import Link from 'next/link';
-// import AddProductForm from './add-product-form';
+import AddProductForm from './add-product-form';
 
 
-export default async function ProductsPage() {
+export default function ProductsPage() {
 
   return (
     <Card>
@@ -52,10 +52,7 @@ export default async function ProductsPage() {
                 className="pl-8 sm:w-64"
               />
             </div>
-             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              新产品
-            </Button>
+             <AddProductForm />
           </div>
         </div>
       </CardHeader>
