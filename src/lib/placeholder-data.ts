@@ -55,6 +55,22 @@ export const ppmTrend = [
   { month: '六月', ppm: 45 },
 ];
 
+export const qualityIssueTrend = [
+  { month: '一月', opened: 15, closed: 12 },
+  { month: '二月', opened: 18, closed: 16 },
+  { month: '三月', opened: 22, closed: 20 },
+  { month: '四月', opened: 17, closed: 15 },
+  { month: '五月', opened: 25, closed: 23 },
+  { month: '六月', opened: 20, closed: 21 },
+];
+
+export const productionReworkData = [
+    { product: 'X-45型', produced: 5000, reworked: 120 },
+    { product: 'Z-99型', produced: 3500, reworked: 250 },
+    { product: 'A-1部件', produced: 12000, reworked: 50 },
+];
+
+
 export const recentIssues = [
   { id: 'NC-2024-031', product: 'Z-99型', severity: '高', status: '分析中', openedDate: '2024-07-20' },
   { id: 'NC-2024-030', product: 'X-45型', severity: '中', status: '方案已实施', openedDate: '2024-07-18' },

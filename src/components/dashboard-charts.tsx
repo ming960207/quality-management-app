@@ -11,21 +11,38 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig
+  type ChartConfig,
+  ChartLegend,
+  ChartLegendContent,
 } from '@/components/ui/chart';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line, LineChart } from 'recharts';
-import { yieldTrend, ppmTrend } from '@/lib/placeholder-data';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ComposedChart } from 'recharts';
+import { qualityIssueTrend, productionReworkData } from '@/lib/placeholder-data';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-const yieldChartConfig = {
-  yield: {
-    label: '产出率',
+const issueChartConfig = {
+  opened: {
+    label: '开启',
+    color: 'hsl(var(--chart-2))',
+  },
+  closed: {
+    label: '关闭',
     color: 'hsl(var(--chart-1))',
   },
 } satisfies ChartConfig;
 
-const ppmChartConfig = {
-  ppm: {
-    label: 'PPM',
+const productionChartConfig = {
+  produced: {
+    label: '生产数量',
+    color: 'hsl(var(--chart-1))',
+  },
+  reworked: {
+    label: '返修数量',
     color: 'hsl(var(--chart-2))',
   },
 } satisfies ChartConfig;
@@ -34,13 +51,25 @@ export default function DashboardCharts() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader>
-          <CardTitle>首次通过率 (FPY) 趋势</CardTitle>
-          <CardDescription>过去6个月的月度产出率。</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>质量问题趋势</CardTitle>
+            <CardDescription>过去6个月开启 vs 关闭的问题。</CardDescription>
+          </div>
+          <Select defaultValue="6m">
+            <SelectTrigger className="w-32">
+              <SelectValue placeholder="选择时间段" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="3m">过去3个月</SelectItem>
+              <SelectItem value="6m">过去6个月</SelectItem>
+              <SelectItem value="12m">过去12个月</SelectItem>
+            </SelectContent>
+          </Select>
         </CardHeader>
         <CardContent>
-          <ChartContainer config={yieldChartConfig} className="h-64 w-full">
-            <BarChart accessibilityLayer data={yieldTrend}>
+          <ChartContainer config={issueChartConfig} className="h-64 w-full">
+            <ComposedChart accessibilityLayer data={qualityIssueTrend}>
               <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="month"
@@ -49,52 +78,50 @@ export default function DashboardCharts() {
                 axisLine={false}
                 tickFormatter={(value) => value.slice(0, 3)}
               />
-              <YAxis domain={[90, 100]} unit="%" />
+              <YAxis />
               <ChartTooltip
                 cursor={false}
                 content={<ChartTooltipContent indicator="dot" />}
               />
-              <Bar dataKey="yield" fill="var(--color-yield)" radius={4} />
-            </BarChart>
+              <ChartLegend content={<ChartLegendContent />} />
+              <Bar dataKey="opened" stackId="a" fill="var(--color-opened)" radius={[0, 0, 4, 4]} />
+              <Bar dataKey="closed" stackId="a" fill="var(--color-closed)" radius={[4, 4, 0, 0]}/>
+            </ComposedChart>
           </ChartContainer>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>PPM (百万分率) 趋势</CardTitle>
-          <CardDescription>过去6个月次品率趋势。</CardDescription>
+          <CardTitle>生产与返修统计</CardTitle>
+          <CardDescription>各主要产品的生产与返修数量。</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChartContainer config={ppmChartConfig} className="h-64 w-full">
-            <LineChart
+          <ChartContainer config={productionChartConfig} className="h-64 w-full">
+            <BarChart
               accessibilityLayer
-              data={ppmTrend}
+              data={productionReworkData}
+              layout="vertical"
               margin={{
-                left: 12,
-                right: 12,
+                left: 10,
               }}
             >
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="month"
+              <CartesianGrid horizontal={false} />
+              <YAxis
+                dataKey="product"
+                type="category"
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={(value) => value.slice(0, 3)}
               />
-               <YAxis />
+               <XAxis type="number" />
               <ChartTooltip
                 cursor={false}
-                content={<ChartTooltipContent indicator="line" />}
+                content={<ChartTooltipContent />}
               />
-              <Line
-                dataKey="ppm"
-                type="monotone"
-                stroke="var(--color-ppm)"
-                strokeWidth={2}
-                dot={true}
-              />
-            </LineChart>
+               <ChartLegend content={<ChartLegendContent />} />
+              <Bar dataKey="produced" fill="var(--color-produced)" radius={4} />
+              <Bar dataKey="reworked" fill="var(--color-reworked)" radius={4} />
+            </BarChart>
           </ChartContainer>
         </CardContent>
       </Card>
