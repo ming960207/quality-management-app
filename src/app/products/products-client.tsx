@@ -186,7 +186,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                   <TableHead>产品名称/型号</TableHead>
                   <TableHead>产品编码</TableHead>
                   <TableHead>类别</TableHead>
-                  <TableHead>工艺/BOM/资料</TableHead>
+                  <TableHead>产品附件</TableHead>
                   <TableHead>库存</TableHead>
                   <TableHead>
                     <span className="sr-only">操作</span>
