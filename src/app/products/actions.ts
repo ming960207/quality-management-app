@@ -6,6 +6,14 @@ import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
 import { v4 as uuidv4 } from 'uuid';
 
+// All fields from Product are optional on update, except ID which is passed separately.
+type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
+// All fields are required on add, except ID which is generated.
+type ProductAddInput = Omit<Product, 'id' | 'attachments'> & {
+    attachments: { name: string; url: string }[];
+};
+
+
 export async function getProducts(): Promise<Product[]> {
   try {
     const snapshot = await db.collection('products').orderBy('name').get();
@@ -14,7 +22,13 @@ export async function getProducts(): Promise<Product[]> {
     }
     const products: Product[] = [];
     snapshot.forEach(doc => {
-      products.push({ id: doc.id, ...doc.data() } as Product);
+      const data = doc.data();
+      products.push({ 
+        id: doc.id,
+        // Ensure attachments is always an array
+        attachments: data.attachments || [],
+        ...data
+      } as Product);
     });
     return products;
   } catch (error) {
@@ -22,12 +36,6 @@ export async function getProducts(): Promise<Product[]> {
     return [];
   }
 }
-
-// All fields from Product are optional on update, except ID which is passed separately.
-type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
-// All fields are required on add, except ID which is generated.
-type ProductAddInput = Omit<Product, 'id'>;
-
 
 export async function addProduct(productData: ProductAddInput) {
     try {
