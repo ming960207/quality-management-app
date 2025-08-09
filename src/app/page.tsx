@@ -1,4 +1,6 @@
 
+'use client';
+
 import {
   Card,
   CardContent,
@@ -16,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { kpiData, announcements } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb, Download } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,7 +40,9 @@ import { getProducts } from './products/actions';
 import type { Product } from '@/lib/placeholder-data';
 import { getProductionPlans } from './production-plan/actions';
 import { format } from 'date-fns';
-
+import { useState, useEffect, useTransition, useMemo } from 'react';
+import { generateReportFlow } from '@/ai/flows/report';
+import { useToast } from '@/hooks/use-toast';
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   if (trend === 'up') return <TrendingUp className="h-5 w-5 text-emerald-500" />;
@@ -46,60 +50,102 @@ function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   return <Minus className="h-5 w-5 text-muted-foreground" />;
 }
 
-// For now, we'll assume the user role is hardcoded.
-// In a real app, this would come from an auth context.
 const userRole = '管理员';
 
-export default async function DashboardPage() {
-  const issues: QualityIssue[] = await getQualityIssues();
-  const totalIssues = issues.length;
-  const resolvedIssues = issues.filter(issue => issue.status === '已解决' || issue.status === '已关闭').length;
-  
-  const certifications: Certification[] = await getCertifications();
-  const totalCerts = certifications.length;
-  const completedCerts = certifications.filter(c => c.status === '已完成').length;
+export default function DashboardPage() {
+  const [issues, setIssues] = useState<QualityIssue[]>([]);
+  const [certifications, setCertifications] = useState<Certification[]>([]);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [solutions, setSolutions] = useState<Solution[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productionPlans, setProductionPlans] = useState<any[]>([]);
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+  const { toast } = useToast();
 
-  const workOrders: WorkOrder[] = await getWorkOrders();
-  const totalWorkOrders = workOrders.length;
-  const completedWorkOrders = workOrders.filter(o => o.status === '已完成').length;
+  useEffect(() => {
+    async function fetchData() {
+      const [
+        issuesData,
+        certsData,
+        ordersData,
+        solutionsData,
+        productsData,
+        plansData,
+      ] = await Promise.all([
+        getQualityIssues(),
+        getCertifications(),
+        getWorkOrders(),
+        getSolutions(),
+        getProducts(),
+        getProductionPlans(),
+      ]);
+      setIssues(issuesData);
+      setCertifications(certsData);
+      setWorkOrders(ordersData);
+      setSolutions(solutionsData);
+      setProducts(productsData);
+      setProductionPlans(plansData);
+    }
+    fetchData();
+  }, []);
 
-  const solutions: Solution[] = await getSolutions();
-  const totalSolutions = solutions.length;
-  const providedSolutions = solutions.filter(s => s.status === '已关闭').length;
+  const dynamicKpiData = useMemo(() => {
+    const totalIssues = issues.length;
+    const resolvedIssues = issues.filter(issue => issue.status === '已解决' || issue.status === '已关闭').length;
+    
+    const totalCerts = certifications.length;
+    const completedCerts = certifications.filter(c => c.status === '已完成').length;
 
-  const products: Product[] = await getProducts();
-  const productionPlans = await getProductionPlans();
+    const totalWorkOrders = workOrders.length;
+    const completedWorkOrders = workOrders.filter(o => o.status === '已完成').length;
 
-  const qualityIssueKpi = {
-    title: '质量问题 (解决/总数)',
-    value: `${resolvedIssues} / ${totalIssues}`,
-    icon: CheckCircle,
-    trend: kpiData.find(k => k.title.startsWith('质量问题'))!.trend,
+    const totalSolutions = solutions.length;
+    const providedSolutions = solutions.filter(s => s.status === '已关闭').length;
+    
+    const findTrend = (title: string) => kpiData.find(k => k.title.startsWith(title))!.trend;
+
+    return [
+      { title: '任务工单 (完成/总数)', value: `${completedWorkOrders} / ${totalWorkOrders}`, icon: ListTodo, trend: findTrend('任务工单') },
+      { title: '质量问题 (解决/总数)', value: `${resolvedIssues} / ${totalIssues}`, icon: CheckCircle, trend: findTrend('质量问题') },
+      { title: '送检认证 (完成/总数)', value: `${completedCerts} / ${totalCerts}`, icon: kpiData.find(k => k.title.startsWith('送检认证'))!.icon, trend: findTrend('送检认证') },
+      { title: '解决方案 (关闭/总数)', value: `${providedSolutions} / ${totalSolutions}`, icon: Lightbulb, trend: findTrend('解决方案') }
+    ];
+  }, [issues, certifications, workOrders, solutions]);
+
+  const handleGenerateReport = async (period: 'weekly' | 'monthly') => {
+      setIsGeneratingReport(true);
+      toast({
+          title: '正在生成报告...',
+          description: `请稍候，${period === 'weekly' ? '周报' : '月报'}正在后台生成中。`,
+      });
+      try {
+          const reportContent = await generateReportFlow({ period });
+          
+          const blob = new Blob([reportContent], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          const fileName = `${period === 'weekly' ? '周报' : '月报'}-${format(new Date(), 'yyyy-MM-dd')}.md`;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          toast({
+              title: '报告已生成',
+              description: `${fileName} 已开始下载。`,
+          });
+      } catch (error: any) {
+          toast({
+              title: '报告生成失败',
+              description: error.message || '无法生成报告，请稍后再试。',
+              variant: 'destructive',
+          });
+      } finally {
+          setIsGeneratingReport(false);
+      }
   };
-  
-  const certificationKpi = {
-    title: '送检认证 (完成/总数)',
-    value: `${completedCerts} / ${totalCerts}`,
-    icon: kpiData.find(k => k.title.startsWith('送检认证'))!.icon,
-    trend: kpiData.find(k => k.title.startsWith('送检认证'))!.trend,
-  };
-
-  const workOrderKpi = {
-    title: '任务工单 (完成/总数)',
-    value: `${completedWorkOrders} / ${totalWorkOrders}`,
-    icon: ListTodo,
-    trend: kpiData.find(k => k.title.startsWith('任务工单'))!.trend,
-  };
-
-  const solutionKpi = {
-    title: '解决方案 (关闭/总数)',
-    value: `${providedSolutions} / ${totalSolutions}`,
-    icon: Lightbulb,
-    trend: kpiData.find(k => k.title.startsWith('解决方案'))!.trend,
-  };
-
-  const dynamicKpiData = [workOrderKpi, qualityIssueKpi, certificationKpi, solutionKpi];
-
 
   return (
     <div className="grid gap-6">
@@ -109,12 +155,22 @@ export default async function DashboardPage() {
              <Megaphone className="h-5 w-5 text-primary" />
              <CardTitle className="text-base">公告栏</CardTitle>
            </div>
-           {userRole === '管理员' && (
+           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => handleGenerateReport('weekly')} disabled={isGeneratingReport}>
+               <Download className="mr-2 h-4 w-4" />
+               导出周报
+             </Button>
+             <Button variant="outline" size="sm" onClick={() => handleGenerateReport('monthly')} disabled={isGeneratingReport}>
+               <Download className="mr-2 h-4 w-4" />
+               导出月报
+             </Button>
+            {userRole === '管理员' && (
              <Button variant="outline" size="sm">
                <Edit className="mr-2 h-4 w-4" />
                编辑公告
              </Button>
            )}
+           </div>
         </CardHeader>
         <CardContent className="pt-0">
           <AnnouncementCarousel announcements={announcements} />
