@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -31,7 +32,7 @@ import { MoreHorizontal, PlusCircle, Search, File, HardHat, Download, Link2, Edi
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
-import { addProduct, updateProduct, deleteProduct, uploadFile, getProducts } from './actions';
+import { addProduct, updateProduct, deleteProduct, uploadFile } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
 
@@ -46,16 +47,13 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const { toast } = useToast();
+    const router = useRouter();
+    const [isPending, startTransition] = useTransition();
 
     useEffect(() => {
         setProducts(initialProducts);
     }, [initialProducts]);
-
-    const refreshProducts = async () => {
-        const updatedProducts = await getProducts();
-        setProducts(updatedProducts);
-    };
-
+    
     const handleOpenForm = (product: Product | null = null) => {
         setSelectedProduct(product);
         setIsFormOpen(true);
@@ -68,7 +66,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
     const handleFormSubmit = async (values: ProductFormValues) => {
         setIsSubmitting(true);
-        let imageUrl = selectedProduct?.imageUrl;
+        
+        const productData: any = { ...values };
+        delete productData.imageFile;
 
         try {
             // Check if a new file is uploaded
@@ -78,20 +78,13 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 const uploadResult = await uploadFile(formData);
 
                 if (uploadResult.success && uploadResult.url) {
-                    imageUrl = uploadResult.url;
+                    productData.imageUrl = uploadResult.url;
                 } else {
                     throw new Error(uploadResult.error || '图片上传失败');
                 }
+            } else {
+                 productData.imageUrl = selectedProduct?.imageUrl || '';
             }
-
-            const productData = {
-                name: values.name,
-                model: values.model,
-                code: values.code,
-                category: values.category,
-                inventory: values.inventory,
-                imageUrl: imageUrl,
-            };
             
             const result = selectedProduct
                 ? await updateProduct(selectedProduct.id, productData)
@@ -103,7 +96,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     description: `产品 "${values.name}" 已成功保存。`,
                 });
                 setIsFormOpen(false);
-                await refreshProducts();
+                startTransition(() => {
+                    router.refresh();
+                });
             } else {
                 throw new Error(result.error || '操作失败');
             }
@@ -129,7 +124,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 description: `产品 "${selectedProduct.name}" 已被删除。`,
             });
             setIsDeleteDialogOpen(false);
-            await refreshProducts();
+            startTransition(() => {
+                router.refresh();
+            });
         } else {
             toast({
                 title: "删除失败",
@@ -147,7 +144,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         product={selectedProduct}
-        isSubmitting={isSubmitting}
+        isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
         isOpen={isDeleteDialogOpen}
@@ -268,7 +265,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                             <Edit className="mr-2 h-4 w-4" />
                             编辑
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleOpenDeleteDialog(product)} className="text-destructive">
+                          <DropdownMenuItem onClick={() => handleOpenDeleteDialog(product)} className="text-destructive focus:text-destructive">
                              <Trash2 className="mr-2 h-4 w-4" />
                             删除
                           </DropdownMenuItem>

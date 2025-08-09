@@ -23,12 +23,10 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
-// Omit 'id' and 'attachments', and make imageUrl optional for the input type
-type ProductInput = Omit<Product, 'id' | 'attachments' | 'imageUrl'> & {
-    imageUrl?: string;
-};
+// Omit 'id' and 'attachments' for the input type
+type ProductInput = Omit<Product, 'id' | 'attachments'>;
 
-export async function addProduct(productData: ProductInput) {
+export async function addProduct(productData: Omit<ProductInput, 'imageUrl'> & { imageUrl?: string }) {
     try {
         const docRef = await db.collection('products').add({
             ...productData,
@@ -43,7 +41,7 @@ export async function addProduct(productData: ProductInput) {
     }
 }
 
-export async function updateProduct(id: string, productData: ProductInput) {
+export async function updateProduct(id: string, productData: Partial<ProductInput>) {
     try {
         const productRef = db.collection('products').doc(id);
         await productRef.update(productData);
