@@ -68,7 +68,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         setIsSubmitting(true);
         
         try {
-            let imageUrl = selectedProduct?.imageUrl || '';
+            let imageUrl = selectedProduct?.imageUrl || values.imageUrl || '';
             if (values.imageFile) {
                 imageUrl = await uploadFile(values.imageFile, 'product-images');
             }
