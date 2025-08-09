@@ -108,10 +108,14 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 attachments: finalAttachments,
             };
             
+            // Critical fix: Remove file objects before sending to Firestore
+            delete (productData as any).imageFile;
+            delete (productData as any).attachmentFiles;
+            
             // 4. Submit to database
             const result = selectedProduct
                 ? await updateProduct(selectedProduct.id, productData)
-                : await addProduct(productData as any); // Use `as any` to bypass strict compile-time check for addProduct which has a stricter type. The data structure is correct.
+                : await addProduct(productData);
 
             if (result.success) {
                 toast({

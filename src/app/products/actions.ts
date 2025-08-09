@@ -9,9 +9,7 @@ import { v4 as uuidv4 } from 'uuid';
 // All fields from Product are optional on update, except ID which is passed separately.
 type ProductUpdateInput = Partial<Omit<Product, 'id'>>;
 // All fields are required on add, except ID which is generated.
-type ProductAddInput = Omit<Product, 'id' | 'attachments'> & {
-    attachments: { name: string; url: string }[];
-};
+type ProductAddInput = Omit<Product, 'id'>;
 
 
 export async function getProducts(): Promise<Product[]> {
