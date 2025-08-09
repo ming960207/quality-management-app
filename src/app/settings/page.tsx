@@ -1,3 +1,5 @@
+"use client"
+
 import {
   Card,
   CardContent,
@@ -29,8 +31,12 @@ import {
 import { users, notifications } from '@/lib/placeholder-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { useTheme } from "next-themes";
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function SettingsPage() {
+  const { setTheme, theme } = useTheme();
+
   return (
     <Tabs defaultValue="profile" className="space-y-6">
       <div>
@@ -39,6 +45,7 @@ export default function SettingsPage() {
       </div>
       <TabsList>
         <TabsTrigger value="profile">个人资料</TabsTrigger>
+        <TabsTrigger value="appearance">外观</TabsTrigger>
         <TabsTrigger value="users">用户</TabsTrigger>
         <TabsTrigger value="notifications">通知</TabsTrigger>
       </TabsList>
@@ -74,6 +81,57 @@ export default function SettingsPage() {
           </CardContent>
           <CardContent className="border-t pt-6">
             <Button>保存更改</Button>
+          </CardContent>
+        </Card>
+      </TabsContent>
+      <TabsContent value="appearance">
+        <Card>
+          <CardHeader>
+            <CardTitle>外观</CardTitle>
+            <CardDescription>
+              自定义应用的外观。选择一个主题。
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RadioGroup
+              defaultValue={theme}
+              onValueChange={setTheme}
+              className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
+            >
+              <Label className="relative cursor-pointer rounded-lg border p-4">
+                <RadioGroupItem value="light" id="light" className="peer sr-only" />
+                <span className="flex items-center justify-between">
+                  <span>亮色</span>
+                  <div className="flex -space-x-2 overflow-hidden">
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-200" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-400" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-slate-600" />
+                  </div>
+                </span>
+              </Label>
+               <Label className="relative cursor-pointer rounded-lg border p-4">
+                <RadioGroupItem value="dark" id="dark" className="peer sr-only" />
+                <span className="flex items-center justify-between">
+                  <span>暗色</span>
+                   <div className="flex -space-x-2 overflow-hidden">
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-500" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-700" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-slate-900 bg-slate-900" />
+                  </div>
+                </span>
+              </Label>
+              <Label className="relative cursor-pointer rounded-lg border p-4">
+                <RadioGroupItem value="stone" id="stone" className="peer sr-only" />
+                 <span className="flex items-center justify-between">
+                  <span>石色</span>
+                  <div className="flex -space-x-2 overflow-hidden">
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-200" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-400" />
+                    <div className="inline-block h-6 w-6 rounded-full border-2 border-white bg-stone-600" />
+                  </div>
+                </span>
+              </Label>
+            </RadioGroup>
           </CardContent>
         </Card>
       </TabsContent>

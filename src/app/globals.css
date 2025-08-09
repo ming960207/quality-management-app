@@ -8,7 +8,7 @@ body {
 
 @layer base {
   :root {
-    --background: 207 100% 96%;
+    --background: 0 0% 100%;
     --foreground: 224 71% 4%;
     --card: 0 0% 100%;
     --card-foreground: 224 71% 4%;
@@ -74,6 +74,37 @@ body {
     --sidebar-accent: 217.2 32.6% 17.5%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-ring: 221 76% 57%;
+  }
+  .stone {
+    --background: 228 10% 98%;
+    --foreground: 228 10% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 10% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 10% 20%;
+    --primary: 221 76% 57%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 10% 92%;
+    --secondary-foreground: 228 10% 20%;
+    --muted: 228 10% 92%;
+    --muted-foreground: 228 10% 45%;
+    --accent: 228 10% 85%;
+    --accent-foreground: 228 10% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 228 10% 90%;
+    --input: 228 10% 90%;
+    --ring: 221 76% 57%;
+    --chart-1: 221 76% 57%;
+    --chart-2: 195 100% 50%;
+    --sidebar-background: 228 10% 92%;
+    --sidebar-foreground: 228 10% 20%;
+    --sidebar-primary: 221 76% 57%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 228 10% 85%;
+    --sidebar-accent-foreground: 228 10% 10%;
+    --sidebar-border: 228 10% 85%;
     --sidebar-ring: 221 76% 57%;
   }
 }
