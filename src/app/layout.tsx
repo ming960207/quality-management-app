@@ -63,7 +63,7 @@ export default function RootLayout({
                 <Button variant="ghost" size="icon" className="h-10 w-10 text-primary">
                   <Icons.logo className="h-6 w-6" />
                 </Button>
-                <h1 className="text-lg font-semibold tracking-tighter">Q-Flow</h1>
+                <h1 className="text-lg font-semibold tracking-tighter">理工光科质量工作台</h1>
               </div>
             </SidebarHeader>
             <SidebarContent>
