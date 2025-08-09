@@ -1,0 +1,344 @@
+
+'use client';
+
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Search,
+  Edit,
+  Trash2,
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type { QualityIssue } from './actions';
+import type { Product } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
+import { QualityIssueForm, type QualityIssueFormValues } from './form';
+import { DeleteConfirmationDialog } from '../products/delete-dialog';
+import {
+  addQualityIssue,
+  updateQualityIssue,
+  deleteQualityIssue,
+} from './actions';
+import { format } from 'date-fns';
+
+interface QualityIssuesClientProps {
+  initialIssues: QualityIssue[];
+  initialProducts: Product[];
+}
+
+export default function QualityIssuesClient({
+  initialIssues,
+  initialProducts,
+}: QualityIssuesClientProps) {
+  const [issues, setIssues] = useState(initialIssues);
+  const [products, setProducts] = useState(initialProducts);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<QualityIssue | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    setIssues(initialIssues);
+  }, [initialIssues]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  const handleOpenForm = (issue: QualityIssue | null = null) => {
+    setSelectedIssue(issue);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenDeleteDialog = (issue: QualityIssue) => {
+    setSelectedIssue(issue);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleFormSubmit = async (values: QualityIssueFormValues) => {
+    setIsSubmitting(true);
+    try {
+      const result = selectedIssue
+        ? await updateQualityIssue(selectedIssue.id, values)
+        : await addQualityIssue(values);
+
+      if (result.success) {
+        toast({
+          title: selectedIssue ? '问题已更新' : '问题已添加',
+          description: `质量问题 "${values.description.substring(
+            0,
+            20
+          )}..." 已成功保存。`,
+        });
+        setIsFormOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '操作失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '操作失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedIssue) return;
+    setIsSubmitting(true);
+    try {
+      const result = await deleteQualityIssue(selectedIssue.id);
+      if (result.success) {
+        toast({
+          title: '问题已删除',
+          description: `质量问题已被删除。`,
+        });
+        setIsDeleteDialogOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '删除失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '删除失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedIssue(null);
+    }
+  };
+
+  const filterAndSearch = (
+    type: '工程' | '生产',
+    query: string
+  ): QualityIssue[] => {
+    const lowerCaseQuery = query.toLowerCase();
+    return issues.filter((issue) => {
+      const product = products.find((p) => p.id === issue.productId);
+      const matchesType = issue.type === type;
+      const matchesSearch =
+        query === '' ||
+        issue.projectName.toLowerCase().includes(lowerCaseQuery) ||
+        issue.description.toLowerCase().includes(lowerCaseQuery) ||
+        (product && product.name.toLowerCase().includes(lowerCaseQuery)) ||
+        (product && product.model.toLowerCase().includes(lowerCaseQuery));
+      return matchesType && matchesSearch;
+    });
+  };
+
+  const engineeringIssues = filterAndSearch('工程', searchQuery);
+  const productionIssues = filterAndSearch('生产', searchQuery);
+
+  const renderTable = (issuesToRender: QualityIssue[]) => (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>项目名称</TableHead>
+            <TableHead>产品/型号</TableHead>
+            <TableHead>描述</TableHead>
+            <TableHead>优先级</TableHead>
+            <TableHead>负责人</TableHead>
+            <TableHead>状态</TableHead>
+            <TableHead>创建日期</TableHead>
+            <TableHead>
+              <span className="sr-only">操作</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {issuesToRender.map((issue) => {
+            const product = products.find((p) => p.id === issue.productId);
+            return (
+              <TableRow key={issue.id}>
+                <TableCell className="font-medium">{issue.projectName}</TableCell>
+                <TableCell>
+                  <div>{product?.name}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {product?.model}
+                  </div>
+                </TableCell>
+                <TableCell className="max-w-xs truncate">
+                  {issue.description}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      issue.priority === '高'
+                        ? 'destructive'
+                        : issue.priority === '中'
+                        ? 'secondary'
+                        : 'outline'
+                    }
+                  >
+                    {issue.priority}
+                  </Badge>
+                </TableCell>
+                <TableCell>{issue.assignedTo}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      issue.status === '已解决' || issue.status === '已关闭'
+                        ? 'default'
+                        : issue.status === '进行中'
+                        ? 'secondary'
+                        : 'outline'
+                    }
+                    className={
+                      issue.status === '已解决' || issue.status === '已关闭'
+                        ? 'bg-green-600'
+                        : ''
+                    }
+                  >
+                    {issue.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {format(new Date(issue.createdDate), 'yyyy-MM-dd')}
+                </TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        aria-haspopup="true"
+                        size="icon"
+                        variant="ghost"
+                        disabled={isPending}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">切换菜单</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleOpenForm(issue)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        编辑
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleOpenDeleteDialog(issue)}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        删除
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
+  return (
+    <>
+      <QualityIssueForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
+        issue={selectedIssue}
+        products={products}
+        isSubmitting={isSubmitting || isPending}
+      />
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        productName={`质量问题 "${selectedIssue?.description.substring(
+          0,
+          20
+        )}..."`}
+      />
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>质量问题台账</CardTitle>
+                <CardDescription>
+                  跟踪和管理所有工程和生产相关的质量问题。
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:flex-initial">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    placeholder="搜索问题..."
+                    className="pl-8 sm:w-64"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <Button onClick={() => handleOpenForm()}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  新问题
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+
+        <Tabs defaultValue="engineering">
+          <TabsList>
+            <TabsTrigger value="engineering">工程质量台账</TabsTrigger>
+            <TabsTrigger value="production">生产质量台账</TabsTrigger>
+          </TabsList>
+          <TabsContent value="engineering">
+            <Card>
+              <CardContent className="pt-6">
+                {renderTable(engineeringIssues)}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="production">
+            <Card>
+              <CardContent className="pt-6">
+                {renderTable(productionIssues)}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}
