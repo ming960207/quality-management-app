@@ -174,10 +174,10 @@ export default function RootLayout({
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="AI报告助手">
+                    <SidebarMenuButton asChild tooltip="AI助手">
                       <Link href="/reporter">
                         <BotMessageSquare />
-                        <span>AI报告助手</span>
+                        <span>AI助手</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -268,3 +268,4 @@ export default function RootLayout({
   );
 
     
+

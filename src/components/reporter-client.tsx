@@ -1,59 +1,105 @@
+
 "use client";
 
 import { useState } from "react";
-import { reportGenerator } from "@/ai/flows/report";
-import { Textarea } from "@/components/ui/textarea";
+import { conversationFlow } from "@/ai/flows/report";
 import { Button } from "@/components/ui/button";
-import { Label } from "./ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, User, Bot } from "lucide-react";
+import { ScrollArea } from "./ui/scroll-area";
+import { Input } from "./ui/input";
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
 
 export default function ReporterClient() {
-  const [topic, setTopic] = useState("产品型号 X-45");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
   const [running, setRunning] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!input.trim()) return;
+
+    const userMessage: Message = { role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
     setRunning(true);
-    const outputElement = document.getElementById("report-output");
-    if (outputElement) {
-      outputElement.innerHTML = `<div class="flex items-center gap-2 text-muted-foreground"><svg class="animate-spin h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg> 生成中...</div>`;
-    }
+
+    const assistantMessage: Message = { role: 'assistant', content: '' };
+    setMessages(prev => [...prev, assistantMessage]);
+
     try {
-      const output = await reportGenerator({ topic });
-      if (outputElement) {
-        outputElement.innerHTML = output.replace(/\\n/g, '<br />');
+      const { stream } = await conversationFlow({ query: input });
+      let accumulatedContent = '';
+      for await (const chunk of stream) {
+        accumulatedContent += chunk;
+        setMessages(prev =>
+          prev.map((msg, index) =>
+            index === prev.length - 1 ? { ...msg, content: accumulatedContent } : msg
+          )
+        );
       }
     } catch (err: any) {
-      if (outputElement) {
-        outputElement.innerHTML = `<p class="text-destructive">发生错误: ${err.message}</p>`;
-      }
+       setMessages(prev =>
+          prev.map((msg, index) =>
+            index === prev.length - 1 ? { ...msg, content: `发生错误: ${err.message}` } : msg
+          )
+        );
     } finally {
       setRunning(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="report-topic">报告主题</Label>
-        <Textarea
-          id="report-topic"
-          placeholder="例如：产品型号 X-45"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          disabled={running}
-        />
-        <p className="text-xs text-muted-foreground">
-          输入报告生成的主题。
-        </p>
+    <div className="flex h-full flex-col">
+      <ScrollArea className="flex-grow p-4">
+        <div className="space-y-4">
+          {messages.map((message, index) => (
+            <div key={index} className={`flex items-start gap-4 ${message.role === 'user' ? 'justify-end' : ''}`}>
+               {message.role === 'assistant' && (
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Bot className="h-5 w-5" />
+                </div>
+              )}
+              <div className={`rounded-lg px-4 py-2 ${message.role === 'user' ? 'bg-primary/10' : 'bg-muted'}`}>
+                <p className="whitespace-pre-wrap">{message.content}</p>
+              </div>
+              {message.role === 'user' && (
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <User className="h-5 w-5" />
+                </div>
+              )}
+            </div>
+          ))}
+           {running && messages[messages.length - 1]?.role === 'assistant' && messages[messages.length - 1]?.content === '' && (
+             <div className="flex items-start gap-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Bot className="h-5 w-5" />
+                </div>
+                 <div className="rounded-lg px-4 py-2 bg-muted flex items-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                 </div>
+             </div>
+           )}
+        </div>
+      </ScrollArea>
+      <div className="border-t p-4">
+        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+          <Input
+            id="chat-input"
+            placeholder="在这里输入您的问题..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            disabled={running}
+            autoComplete="off"
+          />
+          <Button type="submit" disabled={running || !input.trim()}>
+            {running ? "思考中..." : "发送"}
+          </Button>
+        </form>
       </div>
-      <Button type="submit" disabled={running || !topic} className="w-full">
-        {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        {running ? "生成中..." : "生成报告"}
-      </Button>
-    </form>
+    </div>
   );
 }
