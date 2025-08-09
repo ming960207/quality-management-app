@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -15,7 +16,6 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { products } from '@/lib/placeholder-data';
 import { MoreHorizontal, PlusCircle, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,8 +24,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { db } from '@/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
+import type { Product } from '@/lib/placeholder-data';
 
-export default function ProductsPage() {
+async function getProducts(): Promise<Product[]> {
+  try {
+    const productsCol = collection(db, 'products');
+    const productSnapshot = await getDocs(productsCol);
+    const productList = productSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || '',
+        series: data.series || '',
+        inventory: data.inventory || 0,
+        bomStatus: data.bomStatus || '待审核',
+        processStatus: data.processStatus || '草稿',
+      } as Product;
+    });
+    return productList;
+  } catch (error) {
+    console.error("Error fetching products from Firestore:", error);
+    return [];
+  }
+}
+
+
+export default async function ProductsPage() {
+  const products = await getProducts();
+
   return (
     <Card>
       <CardHeader>
