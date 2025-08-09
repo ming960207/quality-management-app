@@ -69,9 +69,8 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         
         try {
             let imageUrl = selectedProduct?.imageUrl || '';
-            if (values.imageFile && values.imageFile.length > 0) {
-                const file = values.imageFile[0];
-                imageUrl = await uploadFile(file, 'product-images', '产品图片');
+            if (values.imageFile) {
+                imageUrl = await uploadFile(values.imageFile, 'product-images', '产品图片');
             }
 
             const newAttachments = await Promise.all(

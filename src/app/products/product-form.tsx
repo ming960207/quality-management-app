@@ -36,8 +36,6 @@ import Image from "next/image";
 import { Paperclip, PlusCircle, Trash2, X, File as FileIcon, Upload } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
 const attachmentSchema = z.object({
   name: z.string().min(1, "附件名称不能为空"),
   url: z.string().url("必须是一个有效的 URL"),
@@ -52,12 +50,7 @@ const productSchema = z.object({
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
   imageUrl: z.string().url("图片 URL 无效").optional().or(z.literal('')),
-  imageFile: z
-    .any()
-    .refine(
-      (files) => !files?.[0] || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
-      "只支持 .jpg, .jpeg, .png 和 .webp 格式。"
-    ).optional(),
+  imageFile: z.instanceof(File).optional(),
   attachments: z.array(attachmentSchema).optional(),
   attachmentFiles: z.any().optional(),
 });
@@ -128,13 +121,12 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
   const imageFile = form.watch("imageFile");
 
   useEffect(() => {
-    if (imageFile && imageFile.length > 0) {
-      const file = imageFile[0];
+    if (imageFile) {
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(imageFile);
     } else if (product?.imageUrl) {
         setImagePreview(product.imageUrl);
     } else {
@@ -188,8 +180,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                                 className="sr-only"
                                 accept="image/*"
                                 onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  onChange(file ? [file] : []);
+                                  onChange(e.target.files?.[0]);
                                 }}
                                 {...rest}
                                 />
