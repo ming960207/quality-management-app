@@ -22,6 +22,7 @@ import {
   User,
   ClipboardCheck,
   Package,
+  ListTodo,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -83,6 +84,14 @@ export default function RootLayout({
                     <Link href="/quality-issues">
                       <ClipboardCheck />
                       <span>质量问题台账</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="任务工单">
+                    <Link href="/work-orders">
+                      <ListTodo />
+                      <span>任务工单</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

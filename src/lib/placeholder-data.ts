@@ -118,3 +118,10 @@ export const products = [
     { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿' },
     { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布' },
 ];
+
+export const workOrders = [
+    { id: 'WO-001', task: '校准测试台A', product: 'N/A', assignedTo: '李四', priority: '高', status: '进行中', dueDate: '2024-07-25' },
+    { id: 'WO-002', task: '执行X-45型首件检验', product: 'X-45型', assignedTo: '王五', priority: '高', status: '未开始', dueDate: '2024-07-22' },
+    { id: 'WO-003', task: '审核焊接作业指导书', product: 'Z-99型', assignedTo: '张三', priority: '中', status: '进行中', dueDate: '2024-07-28' },
+    { id: 'WO-004', task: '完成NC-2024-028的根本原因分析', product: 'Z-99型', assignedTo: '张三', priority: '低', status: '已完成', dueDate: '2024-07-18' },
+];
