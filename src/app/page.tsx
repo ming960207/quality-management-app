@@ -14,34 +14,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line, LineChart } from 'recharts';
-import {
-  kpiData,
-  yieldTrend,
-  ppmTrend,
-  recentIssues,
-} from '@/lib/placeholder-data';
+import { kpiData, recentIssues } from '@/lib/placeholder-data';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import type { ChartConfig } from '@/components/ui/chart';
-
-const yieldChartConfig = {
-  yield: {
-    label: '产出率',
-    color: 'hsl(var(--chart-1))',
-  },
-} satisfies ChartConfig;
-
-const ppmChartConfig = {
-  ppm: {
-    label: 'PPM',
-    color: 'hsl(var(--chart-2))',
-  },
-} satisfies ChartConfig;
+import DashboardCharts from '@/components/dashboard-charts';
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   if (trend === 'up') return <TrendingUp className="h-5 w-5 text-emerald-500" />;
@@ -70,73 +45,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>首次通过率 (FPY) 趋势</CardTitle>
-            <CardDescription>过去6个月的月度产出率。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={yieldChartConfig} className="h-64 w-full">
-              <BarChart accessibilityLayer data={yieldTrend}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  tickMargin={10}
-                  axisLine={false}
-                  tickFormatter={(value) => value.slice(0, 3)}
-                />
-                <YAxis domain={[90, 100]} unit="%" />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="dot" />}
-                />
-                <Bar dataKey="yield" fill="var(--color-yield)" radius={4} />
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>PPM (百万分率) 趋势</CardTitle>
-            <CardDescription>过去6个月次品率趋势。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={ppmChartConfig} className="h-64 w-full">
-              <LineChart
-                accessibilityLayer
-                data={ppmTrend}
-                margin={{
-                  left: 12,
-                  right: 12,
-                }}
-              >
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  tickFormatter={(value) => value.slice(0, 3)}
-                />
-                 <YAxis />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="line" />}
-                />
-                <Line
-                  dataKey="ppm"
-                  type="monotone"
-                  stroke="var(--color-ppm)"
-                  strokeWidth={2}
-                  dot={true}
-                />
-              </LineChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-      </div>
+      <DashboardCharts />
 
       <Card>
         <CardHeader>
