@@ -1,4 +1,5 @@
 
+import Image from 'next/image';
 import {
   Card,
   CardContent,
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Search } from 'lucide-react';
+import { MoreHorizontal, Search, Download } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
@@ -24,16 +25,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import AddProductForm from './add-product-form';
+import Link from 'next/link';
 
 async function getProducts(): Promise<Product[]> {
   try {
-    const productsCol = collection(db, 'products');
-    const productSnapshot = await getDocs(productsCol);
-    const productList = productSnapshot.docs.map(doc => {
+    const productsSnapshot = await db.collection('products').orderBy('createdAt', 'desc').get();
+    const productList = productsSnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -42,6 +42,10 @@ async function getProducts(): Promise<Product[]> {
         inventory: data.inventory || 0,
         bomStatus: data.bomStatus || '待审核',
         processStatus: data.processStatus || '草稿',
+        materialCode: data.materialCode || '',
+        imageUrl: data.imageUrl || null,
+        attachmentUrl: data.attachmentUrl || null,
+        bomUrl: data.bomUrl || null,
       } as Product;
     });
     return productList;
@@ -83,12 +87,15 @@ export default async function ProductsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>产品ID</TableHead>
+                <TableHead>产品图片</TableHead>
                 <TableHead>产品名称</TableHead>
+                <TableHead>物料编码</TableHead>
                 <TableHead>系列</TableHead>
                 <TableHead>库存</TableHead>
                 <TableHead>BOM状态</TableHead>
                 <TableHead>工艺状态</TableHead>
+                <TableHead>附件</TableHead>
+                <TableHead>BOM</TableHead>
                 <TableHead>
                   <span className="sr-only">操作</span>
                 </TableHead>
@@ -97,8 +104,24 @@ export default async function ProductsPage() {
             <TableBody>
               {products.map((product) => (
                 <TableRow key={product.id}>
-                  <TableCell className="font-medium">{product.id}</TableCell>
-                  <TableCell>{product.name}</TableCell>
+                  <TableCell>
+                    {product.imageUrl ? (
+                      <Image
+                        src={product.imageUrl}
+                        alt={product.name}
+                        width={64}
+                        height={64}
+                        className="rounded-md object-cover"
+                        data-ai-hint="product image"
+                      />
+                    ) : (
+                      <div className="h-16 w-16 rounded-md bg-muted flex items-center justify-center text-xs text-muted-foreground">
+                        无图
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell>{product.materialCode}</TableCell>
                   <TableCell>{product.series}</TableCell>
                   <TableCell>{product.inventory}</TableCell>
                   <TableCell>
@@ -127,6 +150,30 @@ export default async function ProductsPage() {
                       {product.processStatus}
                     </Badge>
                   </TableCell>
+                   <TableCell>
+                    {product.attachmentUrl ? (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={product.attachmentUrl} target="_blank" rel="noopener noreferrer">
+                          <Download className="mr-2 h-4 w-4" />
+                          下载
+                        </Link>
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground">无</span>
+                    )}
+                  </TableCell>
+                   <TableCell>
+                    {product.bomUrl ? (
+                      <Button variant="outline" size="sm" asChild>
+                         <Link href={product.bomUrl} target="_blank" rel="noopener noreferrer">
+                          <Download className="mr-2 h-4 w-4" />
+                          下载
+                        </Link>
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground">无</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -137,8 +184,7 @@ export default async function ProductsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem>查看详情</DropdownMenuItem>
-                        <DropdownMenuItem>编辑BOM</DropdownMenuItem>
-                        <DropdownMenuItem>管理工艺</DropdownMenuItem>
+                        <DropdownMenuItem>编辑</DropdownMenuItem>
                         <DropdownMenuItem>调整库存</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

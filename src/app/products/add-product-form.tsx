@@ -41,6 +41,10 @@ const productSchema = z.object({
   inventory: z.coerce.number().min(0, '库存不能为负数'),
   bomStatus: z.enum(['待审核', '设计中', '已审核']),
   processStatus: z.enum(['草稿', '已发布']),
+  materialCode: z.string().optional(),
+  image: z.any().optional(),
+  attachment: z.any().optional(),
+  bom: z.any().optional(),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -58,20 +62,34 @@ export default function AddProductForm() {
       inventory: 0,
       bomStatus: '待审核',
       processStatus: '草稿',
+      materialCode: '',
     },
   });
 
   const onSubmit = async (data: ProductFormValues) => {
     setIsSubmitting(true);
     try {
-      await addProduct(data);
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value instanceof FileList) {
+          if (value.length > 0) {
+            formData.append(key, value[0]);
+          }
+        } else if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
+      });
+      
+      await addProduct(formData);
+      
       toast({
         title: '产品已添加',
-        description: `产品 "${data.name}" 已成功添加到数据库中。`,
+        description: `产品 "${data.name}" 已成功创建。`,
       });
       form.reset();
       setOpen(false);
     } catch (error) {
+       console.error(error);
       toast({
         variant: 'destructive',
         title: '添加失败',
@@ -90,16 +108,16 @@ export default function AddProductForm() {
           新产品
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>添加新产品</DialogTitle>
           <DialogDescription>
-            填写以下信息以创建新产品。
+            填写以下信息以创建新产品，并上传相关文件。
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-            <FormField
+             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
@@ -107,6 +125,19 @@ export default function AddProductForm() {
                   <FormLabel>产品名称</FormLabel>
                   <FormControl>
                     <Input placeholder="例如：X-45型传感器" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="materialCode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>物料编码</FormLabel>
+                  <FormControl>
+                    <Input placeholder="例如：ELC-00123" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -138,7 +169,46 @@ export default function AddProductForm() {
                 </FormItem>
               )}
             />
-             <FormField
+            <FormField
+              control={form.control}
+              name="image"
+              render={({ field: { onChange, value, ...rest } }) => (
+                <FormItem>
+                  <FormLabel>产品图片</FormLabel>
+                  <FormControl>
+                    <Input type="file" accept="image/*" onChange={(e) => onChange(e.target.files)} {...rest} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="attachment"
+              render={({ field: { onChange, value, ...rest } }) => (
+                <FormItem>
+                  <FormLabel>附件</FormLabel>
+                  <FormControl>
+                    <Input type="file" onChange={(e) => onChange(e.target.files)} {...rest} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="bom"
+              render={({ field: { onChange, value, ...rest } }) => (
+                <FormItem>
+                  <FormLabel>BOM 清单 (Excel)</FormLabel>
+                  <FormControl>
+                    <Input type="file" accept=".xls,.xlsx" onChange={(e) => onChange(e.target.files)} {...rest} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
               control={form.control}
               name="bomStatus"
               render={({ field }) => (

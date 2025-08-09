@@ -122,12 +122,16 @@ export interface Product {
     inventory: number;
     bomStatus: '已审核' | '设计中' | '待审核';
     processStatus: '已发布' | '草稿';
+    materialCode?: string;
+    imageUrl?: string | null;
+    attachmentUrl?: string | null;
+    bomUrl?: string | null;
 }
 
 export const products: Product[] = [
-    { id: 'PROD-001', name: 'X-45型传感器', series: '传感器系列', inventory: 150, bomStatus: '已审核', processStatus: '已发布' },
-    { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿' },
-    { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布' },
+    { id: 'PROD-001', name: 'X-45型传感器', series: '传感器系列', inventory: 150, bomStatus: '已审核', processStatus: '已发布', materialCode: 'SEN-X45-001' },
+    { id: 'PROD-002', name: 'Z-99型控制器', series: '控制单元系列', inventory: 75, bomStatus: '设计中', processStatus: '草稿', materialCode: 'CTR-Z99-001' },
+    { id: 'PROD-003', name: 'A-1部件', series: '通用备件', inventory: 300, bomStatus: '已审核', processStatus: '已发布', materialCode: 'CMP-A1-001' },
 ];
 
 export const workOrders = [
