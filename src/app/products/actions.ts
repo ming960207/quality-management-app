@@ -4,38 +4,9 @@
 import { db } from '@/lib/firebase-admin';
 import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
-import { products as placeholderProducts } from '@/lib/placeholder-data';
-
-// This function seeds the database with some initial data.
-// It's useful for development and can be removed in production.
-export async function seedProducts() {
-  try {
-    const productsCollection = db.collection('products');
-    const snapshot = await productsCollection.limit(1).get();
-
-    // Only seed if the collection is empty
-    if (snapshot.empty) {
-      console.log('Seeding products...');
-      const batch = db.batch();
-      placeholderProducts.forEach(product => {
-        const { id, ...data } = product; // Firestore will generate its own ID
-        const docRef = productsCollection.doc(); // Let Firestore create a new document reference
-        batch.set(docRef, data);
-      });
-      await batch.commit();
-      console.log('Seeding complete.');
-    }
-  } catch (error) {
-    console.error("Error seeding products: ", error);
-  }
-}
-
 
 export async function getProducts(): Promise<Product[]> {
   try {
-    // Ensure the database is seeded
-    await seedProducts();
-    
     const snapshot = await db.collection('products').orderBy('name').get();
     if (snapshot.empty) {
       console.log('No products found in Firestore.');
