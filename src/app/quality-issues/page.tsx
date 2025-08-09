@@ -31,7 +31,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Progress } from '@/components/ui/progress';
 
 export default function QualityIssuesPage() {
   const engineeringIssues = qualityIssues.filter((q) => q.type === '工程');
@@ -74,41 +73,29 @@ export default function QualityIssuesPage() {
             </TableCell>
             <TableCell>{issue.assignedTo}</TableCell>
             <TableCell>
-              {issue.status === '进行中' && issue.progress !== undefined ? (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Badge variant="secondary" className="w-24 justify-start p-0">
-                        <div className="flex h-full w-full items-center">
-                          <Progress
-                            value={issue.progress}
-                            className="h-full w-full rounded-full"
-                          />
-                          <span className="absolute inset-0 flex items-center justify-center text-xs text-secondary-foreground">
-                            进行中
-                          </span>
-                        </div>
-                      </Badge>
-                    </TooltipTrigger>
+               <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger>
+                    <Badge
+                      variant={
+                        issue.status === '已解决'
+                          ? 'default'
+                          : issue.status === '进行中'
+                          ? 'secondary'
+                          : 'outline'
+                      }
+                      className={issue.status === '已解决' ? 'bg-green-600' : ''}
+                    >
+                      {issue.status}
+                    </Badge>
+                  </TooltipTrigger>
+                  {issue.status === '进行中' && issue.progress !== undefined && (
                     <TooltipContent>
                       <p>进度: {issue.progress}%</p>
                     </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              ) : (
-                <Badge
-                  variant={
-                    issue.status === '已解决'
-                      ? 'default'
-                      : issue.status === '进行中'
-                      ? 'secondary'
-                      : 'outline'
-                  }
-                  className={issue.status === '已解决' ? 'bg-green-600' : ''}
-                >
-                  {issue.status}
-                </Badge>
-              )}
+                  )}
+                </Tooltip>
+              </TooltipProvider>
             </TableCell>
             <TableCell>{issue.createdDate}</TableCell>
             <TableCell>

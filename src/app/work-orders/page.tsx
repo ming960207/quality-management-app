@@ -30,7 +30,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Progress } from '@/components/ui/progress';
 
 export default function WorkOrdersPage() {
   return (
@@ -95,44 +94,32 @@ export default function WorkOrdersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {order.status === '进行中' &&
-                    order.progress !== undefined ? (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Badge variant="secondary" className="w-24 justify-start p-0">
-                               <div className="flex h-full w-full items-center">
-                                <Progress
-                                  value={order.progress}
-                                  className="h-full w-full rounded-full"
-                                />
-                                <span className="absolute inset-0 flex items-center justify-center text-xs text-secondary-foreground">
-                                  进行中
-                                </span>
-                              </div>
-                            </Badge>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>进度: {order.progress}%</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    ) : (
-                      <Badge
-                        variant={
-                          order.status === '已完成'
-                            ? 'default'
-                            : order.status === '进行中'
-                            ? 'secondary'
-                            : 'outline'
-                        }
-                        className={
-                          order.status === '已完成' ? 'bg-green-600' : ''
-                        }
-                      >
-                        {order.status}
-                      </Badge>
-                    )}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <Badge
+                            variant={
+                              order.status === '已完成'
+                                ? 'default'
+                                : order.status === '进行中'
+                                ? 'secondary'
+                                : 'outline'
+                            }
+                            className={
+                              order.status === '已完成' ? 'bg-green-600' : ''
+                            }
+                          >
+                            {order.status}
+                          </Badge>
+                        </TooltipTrigger>
+                        {order.status === '进行中' &&
+                          order.progress !== undefined && (
+                            <TooltipContent>
+                              <p>进度: {order.progress}%</p>
+                            </TooltipContent>
+                          )}
+                      </Tooltip>
+                    </TooltipProvider>
                   </TableCell>
                   <TableCell>{order.dueDate}</TableCell>
                   <TableCell>
