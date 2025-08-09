@@ -198,8 +198,14 @@ export default function SolutionsClient({
   };
 
   const handleDownloadSample = () => {
-    const headers = ['projectName', 'productId', 'status', 'replacementParts', 'notes'];
-    downloadSampleCsv(headers, 'solutions_sample.csv');
+    const sampleData = [{
+      projectName: 'Z-99升级项目',
+      productId: '请替换为有效的产品ID',
+      status: '分析中',
+      replacementParts: 'C23电容 (10uF)',
+      notes: '回流焊后元件C23反复出现错位问题。',
+    }];
+    downloadSampleCsv(sampleData, 'solutions_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

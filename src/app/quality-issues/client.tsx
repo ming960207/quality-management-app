@@ -195,8 +195,16 @@ export default function QualityIssuesClient({
   };
 
   const handleDownloadSample = () => {
-    const headers = ['projectName', 'productId', 'type', 'description', 'priority', 'assignedTo', 'status'];
-    downloadSampleCsv(headers, 'quality_issue_sample.csv');
+    const sampleData = [{
+      projectName: 'Z-99升级项目',
+      productId: '请替换为有效的产品ID',
+      type: '工程',
+      description: '最终测试期间歇性无响应',
+      priority: '高',
+      assignedTo: '张三',
+      status: '待处理',
+    }];
+    downloadSampleCsv(sampleData, 'quality_issue_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

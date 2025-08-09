@@ -231,8 +231,15 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
   };
 
   const handleDownloadSample = () => {
-    const headers = ['projectName', 'productId', 'week', 'plannedQuantity', 'shippingDestination', 'specialNotes'];
-    downloadSampleCsv(headers, 'production_plan_sample.csv');
+    const sampleData = [{
+      projectName: '出口订单-欧洲',
+      productId: '请替换为有效的产品ID',
+      week: '2024-W32',
+      plannedQuantity: 100,
+      shippingDestination: '德国汉堡',
+      specialNotes: '需要加急处理',
+    }];
+    downloadSampleCsv(sampleData, 'production_plan_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

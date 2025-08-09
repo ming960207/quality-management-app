@@ -190,8 +190,13 @@ export default function ReworkClient({
   };
 
   const handleDownloadSample = () => {
-    const headers = ['projectName', 'productId', 'quantity', 'reworkDate'];
-    downloadSampleCsv(headers, 'reworks_sample.csv');
+    const sampleData = [{
+      projectName: 'Z-99返修项目',
+      productId: '请替换为有效的产品ID',
+      quantity: 5,
+      reworkDate: '2024-07-20',
+    }];
+    downloadSampleCsv(sampleData, 'reworks_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

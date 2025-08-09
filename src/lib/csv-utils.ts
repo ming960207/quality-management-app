@@ -5,7 +5,7 @@ import Papa from 'papaparse';
 
 export const exportToCsv = (data: any[], fileName: string) => {
     const csv = Papa.unparse(data);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -16,8 +16,8 @@ export const exportToCsv = (data: any[], fileName: string) => {
     document.body.removeChild(link);
 };
 
-export const downloadSampleCsv = (headers: string[], fileName: string) => {
-    const csv = Papa.unparse([headers]);
+export const downloadSampleCsv = (data: any[], fileName: string) => {
+    const csv = Papa.unparse(data);
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);

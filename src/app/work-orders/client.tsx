@@ -181,8 +181,16 @@ export default function WorkOrdersClient({
   };
   
   const handleDownloadSample = () => {
-    const headers = ['task', 'productId', 'assignedTo', 'priority', 'status', 'dueDate', 'progress'];
-    downloadSampleCsv(headers, 'work_orders_sample.csv');
+    const sampleData = [{
+        task: '校准测试台A',
+        productId: '请替换为有效的产品ID（或留空）',
+        assignedTo: '李四',
+        priority: '高',
+        status: '进行中',
+        dueDate: '2024-07-25',
+        progress: 50
+    }];
+    downloadSampleCsv(sampleData, 'work_orders_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

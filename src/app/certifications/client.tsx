@@ -201,8 +201,15 @@ export default function CertificationsClient({
   };
 
   const handleDownloadSample = () => {
-      const headers = ['productId', 'certificationType', 'issuingBody', 'status', 'applicationDate', 'expectedCompletionDate'];
-      downloadSampleCsv(headers, 'certifications_sample.csv');
+      const sampleData = [{
+          productId: '请替换为有效的产品ID',
+          certificationType: 'CE认证',
+          issuingBody: 'TÜV Rheinland',
+          status: '进行中',
+          applicationDate: '2024-05-10',
+          expectedCompletionDate: '2024-08-10',
+      }];
+      downloadSampleCsv(sampleData, 'certifications_sample.csv');
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {

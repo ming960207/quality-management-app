@@ -179,8 +179,14 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     };
 
     const handleDownloadSample = () => {
-        const headers = ['name', 'model', 'code', 'category', 'inventory'];
-        downloadSampleCsv(headers, 'products_sample.csv');
+        const sampleData = [{
+            name: '光纤光栅温度传感器',
+            model: 'X-45-T',
+            code: 'SN-X45-T-001',
+            category: '自研',
+            inventory: 100
+        }];
+        downloadSampleCsv(sampleData, 'products_sample.csv');
     };
 
     const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
