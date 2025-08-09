@@ -125,3 +125,9 @@ export const workOrders = [
     { id: 'WO-003', task: '审核焊接作业指导书', product: 'Z-99型', assignedTo: '张三', priority: '中', status: '进行中', dueDate: '2024-07-28', progress: 80 },
     { id: 'WO-004', task: '完成NC-2024-028的根本原因分析', product: 'Z-99型', assignedTo: '张三', priority: '低', status: '已完成', dueDate: '2024-07-18' },
 ];
+
+export const announcements = [
+    { id: 1, title: '系统维护通知', content: '质量管理系统将于本周五晚22:00进行升级，预计影响2小时。' },
+    { id: 2, title: '新版控制计划发布', content: 'X-45型产品的新版（v1.6）控制计划已生效，请相关人员查阅。' },
+    { id: 3, title: '季度质量会议', content: '第三季度质量会议定于下周一上午9:30在301会议室举行。' },
+];

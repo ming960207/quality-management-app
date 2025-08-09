@@ -14,8 +14,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { kpiData, recentIssues } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter } from 'lucide-react';
+import { kpiData, recentIssues, announcements } from '@/lib/placeholder-data';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,12 +24,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
+import Autoplay from "embla-carousel-autoplay";
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   if (trend === 'up') return <TrendingUp className="h-5 w-5 text-emerald-500" />;
   if (trend === 'down') return <TrendingDown className="h-5 w-5 text-red-500" />;
   return <Minus className="h-5 w-5 text-muted-foreground" />;
 }
+
+// For now, we'll assume the user role is hardcoded.
+// In a real app, this would come from an auth context.
+const userRole = '管理员';
 
 export default function DashboardPage() {
   return (
@@ -58,6 +70,48 @@ export default function DashboardPage() {
           </DropdownMenu>
         </div>
       </div>
+      
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+           <div className="flex items-center gap-2">
+             <Megaphone className="h-5 w-5 text-primary" />
+             <CardTitle className="text-base">公告栏</CardTitle>
+           </div>
+           {userRole === '管理员' && (
+             <Button variant="outline" size="sm">
+               <Edit className="mr-2 h-4 w-4" />
+               编辑公告
+             </Button>
+           )}
+        </CardHeader>
+        <CardContent className="pt-0">
+          <Carousel
+            opts={{
+              loop: true,
+            }}
+            plugins={[
+              Autoplay({
+                delay: 5000,
+              }),
+            ]}
+            className="w-full"
+          >
+            <CarouselContent>
+              {announcements.map((announcement) => (
+                <CarouselItem key={announcement.id}>
+                  <div className="p-1">
+                     <p className="font-semibold">{announcement.title}</p>
+                     <p className="text-sm text-muted-foreground">{announcement.content}</p>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="absolute left-[-1rem] top-1/2 -translate-y-1/2" />
+            <CarouselNext className="absolute right-[-1rem] top-1/2 -translate-y-1/2" />
+          </Carousel>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {kpiData.map((kpi) => (
           <Card key={kpi.title}>
