@@ -1,30 +1,32 @@
+
 'use server';
 
 import { db } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+const attachmentSchema = z.object({
+  name: z.string(),
+  url: z.string().url(),
+});
+
 export interface Solution {
     id: string;
-    title: string;
+    projectName: string;
     productId: string;
-    severity: '高' | '中' | '低';
+    replacementParts: string;
+    notes: string;
     status: '分析中' | '已关闭' | '待定';
-    description: string;
-    rootCause: string;
-    correctiveAction: string;
-    lessonsLearned: string;
+    attachments: { name: string; url: string }[];
 }
 
 const SolutionSchema = z.object({
-    title: z.string().min(1, '标题不能为空'),
+    projectName: z.string().min(1, '项目名称不能为空'),
     productId: z.string().min(1, '必须选择一个产品'),
-    severity: z.enum(['高', '中', '低']),
+    replacementParts: z.string().optional(),
+    notes: z.string().optional(),
     status: z.enum(['分析中', '已关闭', '待定']),
-    description: z.string().min(1, '描述不能为空'),
-    rootCause: z.string().min(1, '根本原因不能为空'),
-    correctiveAction: z.string().min(1, '永久纠正措施不能为空'),
-    lessonsLearned: z.string().min(1, '经验教训不能为空'),
+    attachments: z.array(attachmentSchema).optional(),
 });
 
 export type SolutionInput = z.infer<typeof SolutionSchema>;
@@ -37,7 +39,12 @@ export async function getSolutions(): Promise<Solution[]> {
     }
     const solutions: Solution[] = [];
     snapshot.forEach((doc) => {
-      solutions.push({ id: doc.id, ...doc.data() } as Solution);
+       const data = doc.data();
+      solutions.push({ 
+        id: doc.id,
+        attachments: data.attachments || [],
+        ...data 
+      } as Solution);
     });
     return solutions;
   } catch (error) {

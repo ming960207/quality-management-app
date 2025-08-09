@@ -1,0 +1,345 @@
+
+'use client';
+
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  MoreHorizontal,
+  PlusCircle,
+  Search,
+  Edit,
+  Trash2,
+  Link2,
+  Download,
+} from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useToast } from '@/hooks/use-toast';
+import { DeleteConfirmationDialog } from '../products/delete-dialog';
+import { SolutionForm, type SolutionFormValues } from './form';
+import type { Solution } from './actions';
+import {
+  addSolution,
+  updateSolution,
+  deleteSolution,
+} from './actions';
+import type { Product } from '@/lib/placeholder-data';
+import { uploadFile } from '@/lib/firebase-client-utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+
+interface SolutionsClientProps {
+  initialSolutions: Solution[];
+  initialProducts: Product[];
+}
+
+export default function SolutionsClient({
+  initialSolutions,
+  initialProducts,
+}: SolutionsClientProps) {
+  const [solutions, setSolutions] = useState(initialSolutions);
+  const [products, setProducts] = useState(initialProducts);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedSolution, setSelectedSolution] = useState<Solution | null>(null);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    setSolutions(initialSolutions);
+  }, [initialSolutions]);
+
+  useEffect(() => {
+    setProducts(initialProducts);
+  }, [initialProducts]);
+
+  const handleOpenForm = (solution: Solution | null = null) => {
+    setSelectedSolution(solution);
+    setIsFormOpen(true);
+  };
+
+  const handleOpenDeleteDialog = (solution: Solution) => {
+    setSelectedSolution(solution);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleFormSubmit = async (values: SolutionFormValues) => {
+    setIsSubmitting(true);
+    try {
+      const newAttachments = await Promise.all(
+        Array.from(values.attachmentFiles || []).map(async (file: any) => {
+          const url = await uploadFile(file, 'solution-attachments', '解决方案附件');
+          return { name: file.name, url };
+        })
+      );
+
+      const finalAttachments = [...(values.attachments || []), ...newAttachments];
+
+      const solutionData = {
+        ...values,
+        attachments: finalAttachments,
+      };
+
+      delete (solutionData as any).attachmentFiles;
+
+      const result = selectedSolution
+        ? await updateSolution(selectedSolution.id, solutionData)
+        : await addSolution(solutionData);
+
+      if (result.success) {
+        toast({
+          title: selectedSolution ? '解决方案已更新' : '解决方案已添加',
+          description: `项目 "${values.projectName}" 的解决方案已成功保存。`,
+        });
+        setIsFormOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '操作失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '操作失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedSolution) return;
+    setIsSubmitting(true);
+    try {
+      const result = await deleteSolution(selectedSolution.id);
+      if (result.success) {
+        toast({
+          title: '解决方案已删除',
+          description: `项目 "${selectedSolution.projectName}" 的解决方案已被删除。`,
+        });
+        setIsDeleteDialogOpen(false);
+        startTransition(() => router.refresh());
+      } else {
+        throw new Error(result.error || '删除失败');
+      }
+    } catch (error: any) {
+      toast({
+        title: '删除失败',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+      setSelectedSolution(null);
+    }
+  };
+
+  const filteredSolutions = solutions.filter((solution) => {
+    const product = products.find((p) => p.id === solution.productId);
+    const lowerCaseQuery = searchQuery.toLowerCase();
+    return (
+      searchQuery === '' ||
+      solution.projectName.toLowerCase().includes(lowerCaseQuery) ||
+      (product && product.name.toLowerCase().includes(lowerCaseQuery))
+    );
+  });
+
+  return (
+    <>
+      <SolutionForm
+        isOpen={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
+        solution={selectedSolution}
+        products={products}
+        isSubmitting={isSubmitting || isPending}
+      />
+      <DeleteConfirmationDialog
+        isOpen={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        productName={`解决方案 "${selectedSolution?.projectName || ''}"`}
+      />
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>解决方案台账</CardTitle>
+              <CardDescription>
+                记录和管理所有问题的解决方案、更换配件和相关文档。
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="搜索项目或产品..."
+                  className="pl-8 sm:w-64"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <Button onClick={() => handleOpenForm()}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                新方案
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>项目名称</TableHead>
+                  <TableHead>关联产品</TableHead>
+                  <TableHead>解决方案备注</TableHead>
+                  <TableHead>更换配件清单</TableHead>
+                  <TableHead>附件</TableHead>
+                  <TableHead>提供情况</TableHead>
+                  <TableHead>
+                    <span className="sr-only">操作</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredSolutions.map((solution) => {
+                  const product = products.find((p) => p.id === solution.productId);
+                  return (
+                    <TableRow key={solution.id}>
+                      <TableCell className="font-medium">{solution.projectName}</TableCell>
+                      <TableCell>
+                        <div>{product?.name}</div>
+                        <div className="text-sm text-muted-foreground">{product?.model}</div>
+                      </TableCell>
+                       <TableCell>
+                        {solution.notes && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger className="cursor-default">
+                                <span className="max-w-[200px] truncate block">{solution.notes}</span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="max-w-sm">{solution.notes}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {solution.replacementParts && (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger className="cursor-default">
+                                <span className="max-w-[200px] truncate block">{solution.replacementParts}</span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="max-w-sm">{solution.replacementParts}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={!solution.attachments || solution.attachments.length === 0}
+                            >
+                              <Link2 className="mr-2 h-4 w-4" />
+                              查看 ({solution.attachments?.length || 0})
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            {solution.attachments?.map((att, index) => (
+                              <DropdownMenuItem asChild key={index}>
+                                <a href={att.url} target="_blank" rel="noopener noreferrer">
+                                  <Download className="mr-2 h-4 w-4" />
+                                  {att.name}
+                                </a>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            solution.status === '已关闭'
+                              ? 'default'
+                              : 'secondary'
+                          }
+                          className={solution.status === '已关闭' ? 'bg-green-600' : ''}
+                        >
+                          {solution.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">切换菜单</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenForm(solution)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              编辑
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleOpenDeleteDialog(solution)}
+                              className="text-destructive focus:text-destructive"
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              删除
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </>
+  );
+}

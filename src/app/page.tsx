@@ -15,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { kpiData, recentIssues, announcements } from '@/lib/placeholder-data';
+import { kpiData, announcements } from '@/lib/placeholder-data';
 import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
@@ -65,7 +65,6 @@ export default async function DashboardPage() {
 
   const solutions: Solution[] = await getSolutions();
   const totalSolutions = solutions.length;
-  // Assuming a solution is "provided" when it's created. We could define a different metric if needed.
   const providedSolutions = solutions.filter(s => s.status === '已关闭').length;
 
   const products: Product[] = await getProducts();

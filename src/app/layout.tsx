@@ -166,10 +166,10 @@ export default function RootLayout({
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="解决方案库">
+                    <SidebarMenuButton asChild tooltip="解决方案台账">
                       <Link href="/solutions">
                         <Lightbulb />
-                        <span>解决方案库</span>
+                        <span>解决方案台账</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
