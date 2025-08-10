@@ -362,7 +362,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>产品图片</TableHead>
                   <TableHead>产品名称/型号</TableHead>
                   <TableHead>产品编码</TableHead>
                   <TableHead>类别</TableHead>
@@ -376,16 +375,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
               <TableBody>
                 {filteredProducts.map((product) => (
                   <TableRow key={product.id}>
-                    <TableCell>
-                      <Image
-                        alt={product.name}
-                        className="aspect-square rounded-md object-cover"
-                        height="64"
-                        width="64"
-                        src={product.imageUrl || 'https://placehold.co/64x64.png'}
-                        data-ai-hint="product image"
-                      />
-                    </TableCell>
                     <TableCell>
                       <div className="font-medium">{product.name}</div>
                       <div className="text-sm text-muted-foreground">{product.model}</div>
