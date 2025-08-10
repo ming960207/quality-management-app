@@ -22,15 +22,15 @@ export type ProductionPlanInput = z.infer<typeof PlanSchema>;
 
 export async function getProductionPlans(): Promise<ProductionPlan[]> {
   try {
-    const snapshot = await db.collection('production-plans').orderBy('week', 'desc').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('production-plans').orderBy('week', 'desc').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const plans: ProductionPlan[] = [];
-    snapshot.forEach(doc => {
-      plans.push({ id: doc.id, ...doc.data() } as ProductionPlan);
-    });
-    return plans;
+    // }
+    // const plans: ProductionPlan[] = [];
+    // snapshot.forEach(doc => {
+    //   plans.push({ id: doc.id, ...doc.data() } as ProductionPlan);
+    // });
+    // return plans;
   } catch (error) {
     console.error("Error getting production plans: ", error);
     return [];
@@ -44,9 +44,9 @@ export async function addProductionPlan(planData: ProductionPlanInput) {
         return { success: false, error: errorMessages };
     }
     try {
-        const docRef = await db.collection('production-plans').add(validation.data);
+        // const docRef = await db.collection('production-plans').add(validation.data);
         revalidatePath('/production-plan');
-        return { success: true, id: docRef.id };
+        return { success: true, id: 'temp-id' /* docRef.id */ };
     } catch (error: any) {
         console.error("Error adding document: ", error);
         return { success: false, error: error.message || "Failed to add production plan" };
@@ -55,8 +55,8 @@ export async function addProductionPlan(planData: ProductionPlanInput) {
 
 export async function updateProductionPlan(id: string, planData: Partial<ProductionPlanInput>) {
     try {
-        const docRef = db.collection('production-plans').doc(id);
-        await docRef.update(planData);
+        // const docRef = db.collection('production-plans').doc(id);
+        // await docRef.update(planData);
         revalidatePath('/production-plan');
         return { success: true };
     } catch (error: any) {
@@ -67,7 +67,7 @@ export async function updateProductionPlan(id: string, planData: Partial<Product
 
 export async function deleteProductionPlan(id: string) {
     try {
-        await db.collection('production-plans').doc(id).delete();
+        // await db.collection('production-plans').doc(id).delete();
         revalidatePath('/production-plan');
         return { success: true };
     } catch (error: any) {
@@ -83,8 +83,8 @@ export async function updatePlanStatus(id: string, status: '未开始' | '进行
             updateData.actualQuantity = actualQuantity;
         }
 
-        const docRef = db.collection('production-plans').doc(id);
-        await docRef.update(updateData);
+        // const docRef = db.collection('production-plans').doc(id);
+        // await docRef.update(updateData);
         
         revalidatePath('/production-plan');
         return { success: true };

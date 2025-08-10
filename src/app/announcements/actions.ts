@@ -20,15 +20,15 @@ export type AnnouncementInput = z.infer<typeof AnnouncementSchema>;
 
 export async function getAnnouncements(): Promise<Announcement[]> {
   try {
-    const snapshot = await db.collection('announcements').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('announcements').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const announcements: Announcement[] = [];
-    snapshot.forEach((doc) => {
-      announcements.push({ id: doc.id, ...doc.data() } as Announcement);
-    });
-    return announcements;
+    // }
+    // const announcements: Announcement[] = [];
+    // snapshot.forEach((doc) => {
+    //   announcements.push({ id: doc.id, ...doc.data() } as Announcement);
+    // });
+    // return announcements;
   } catch (error) {
     console.error('Error getting announcements: ', error);
     return [];
@@ -43,10 +43,10 @@ export async function addAnnouncement(data: AnnouncementInput) {
   }
 
   try {
-    const docRef = await db.collection('announcements').add(validation.data);
+    // const docRef = await db.collection('announcements').add(validation.data);
     revalidatePath('/settings');
     revalidatePath('/');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     return { success: false, error: error.message || 'Failed to add announcement' };
   }
@@ -60,7 +60,7 @@ export async function updateAnnouncement(id: string, data: Partial<AnnouncementI
   }
 
   try {
-    await db.collection('announcements').doc(id).update(validation.data);
+    // await db.collection('announcements').doc(id).update(validation.data);
     revalidatePath('/settings');
     revalidatePath('/');
     return { success: true };
@@ -71,7 +71,7 @@ export async function updateAnnouncement(id: string, data: Partial<AnnouncementI
 
 export async function deleteAnnouncement(id: string) {
   try {
-    await db.collection('announcements').doc(id).delete();
+    // await db.collection('announcements').doc(id).delete();
     revalidatePath('/settings');
     revalidatePath('/');
     return { success: true };

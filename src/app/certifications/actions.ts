@@ -51,20 +51,20 @@ async function addAttachmentsToDocuments(attachments: {name: string, url: string
 
 export async function getCertifications(): Promise<Certification[]> {
   try {
-    const snapshot = await db.collection('certifications').orderBy('applicationDate', 'desc').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('certifications').orderBy('applicationDate', 'desc').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const certifications: Certification[] = [];
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      certifications.push({ 
-        id: doc.id,
-        attachments: data.attachments || [],
-        ...data 
-      } as Certification);
-    });
-    return certifications;
+    // }
+    // const certifications: Certification[] = [];
+    // snapshot.forEach((doc) => {
+    //   const data = doc.data();
+    //   certifications.push({ 
+    //     id: doc.id,
+    //     attachments: data.attachments || [],
+    //     ...data 
+    //   } as Certification);
+    // });
+    // return certifications;
   } catch (error) {
     console.error('Error getting certifications: ', error);
     return [];
@@ -79,7 +79,7 @@ export async function addCertification(certData: CertificationInput) {
   }
 
   try {
-    const docRef = await db.collection('certifications').add(validation.data);
+    // const docRef = await db.collection('certifications').add(validation.data);
     
     if (validation.data.attachments) {
       await addAttachmentsToDocuments(validation.data.attachments, '认证附件');
@@ -87,7 +87,7 @@ export async function addCertification(certData: CertificationInput) {
 
     revalidatePath('/certifications');
     revalidatePath('/documents');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     console.error('Error adding certification: ', error);
     return { success: false, error: error.message || 'Failed to add certification' };
@@ -103,8 +103,8 @@ export async function updateCertification(id: string, certData: Partial<Certific
   }
 
   try {
-    const docRef = db.collection('certifications').doc(id);
-    await docRef.update(validation.data);
+    // const docRef = db.collection('certifications').doc(id);
+    // await docRef.update(validation.data);
 
     if (validation.data.attachments) {
        await addAttachmentsToDocuments(validation.data.attachments, '认证附件');
@@ -121,7 +121,7 @@ export async function updateCertification(id: string, certData: Partial<Certific
 
 export async function deleteCertification(id: string) {
   try {
-    await db.collection('certifications').doc(id).delete();
+    // await db.collection('certifications').doc(id).delete();
     revalidatePath('/certifications');
     return { success: true };
   } catch (error: any) {

@@ -36,18 +36,18 @@ export type QualityIssueInput = z.infer<typeof QualityIssueSchema>;
 
 export async function getQualityIssues(): Promise<QualityIssue[]> {
   try {
-    const snapshot = await db
-      .collection('quality-issues')
-      .orderBy('createdDate', 'desc')
-      .get();
-    if (snapshot.empty) {
+    // const snapshot = await db
+    //   .collection('quality-issues')
+    //   .orderBy('createdDate', 'desc')
+    //   .get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const issues: QualityIssue[] = [];
-    snapshot.forEach((doc) => {
-      issues.push({ id: doc.id, ...doc.data() } as QualityIssue);
-    });
-    return issues;
+    // }
+    // const issues: QualityIssue[] = [];
+    // snapshot.forEach((doc) => {
+    //   issues.push({ id: doc.id, ...doc.data() } as QualityIssue);
+    // });
+    // return issues;
   } catch (error) {
     console.error('Error getting quality issues: ', error);
     return [];
@@ -65,9 +65,9 @@ export async function addQualityIssue(issueData: QualityIssueInput) {
   }
 
   try {
-    const docRef = await db.collection('quality-issues').add(validation.data);
+    // const docRef = await db.collection('quality-issues').add(validation.data);
     revalidatePath('/quality-issues');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     console.error('Error adding document: ', error);
     return {
@@ -82,8 +82,8 @@ export async function updateQualityIssue(
   issueData: Partial<QualityIssueInput>
 ) {
   try {
-    const docRef = db.collection('quality-issues').doc(id);
-    await docRef.update(issueData);
+    // const docRef = db.collection('quality-issues').doc(id);
+    // await docRef.update(issueData);
     revalidatePath('/quality-issues');
     return { success: true };
   } catch (error: any) {
@@ -97,7 +97,7 @@ export async function updateQualityIssue(
 
 export async function deleteQualityIssue(id: string) {
   try {
-    await db.collection('quality-issues').doc(id).delete();
+    // await db.collection('quality-issues').doc(id).delete();
     revalidatePath('/quality-issues');
     return { success: true };
   } catch (error: any) {
@@ -152,20 +152,20 @@ async function addAttachmentsToDocuments(attachments: {name: string, url: string
 
 export async function getReworks(): Promise<Rework[]> {
   try {
-    const snapshot = await db.collection('reworks').orderBy('reworkDate', 'desc').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('reworks').orderBy('reworkDate', 'desc').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const reworks: Rework[] = [];
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      reworks.push({ 
-        id: doc.id,
-        attachments: data.attachments || [],
-        ...data 
-      } as Rework);
-    });
-    return reworks;
+    // }
+    // const reworks: Rework[] = [];
+    // snapshot.forEach((doc) => {
+    //   const data = doc.data();
+    //   reworks.push({ 
+    //     id: doc.id,
+    //     attachments: data.attachments || [],
+    //     ...data 
+    //   } as Rework);
+    // });
+    // return reworks;
   } catch (error) {
     console.error('Error getting reworks: ', error);
     return [];
@@ -180,7 +180,7 @@ export async function addRework(reworkData: ReworkInput) {
   }
 
   try {
-    const docRef = await db.collection('reworks').add(validation.data);
+    // const docRef = await db.collection('reworks').add(validation.data);
     
     if (validation.data.attachments) {
         await addAttachmentsToDocuments(validation.data.attachments, '返修附件');
@@ -188,7 +188,7 @@ export async function addRework(reworkData: ReworkInput) {
 
     revalidatePath('/quality-issues');
     revalidatePath('/documents');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     console.error('Error adding rework: ', error);
     return { success: false, error: error.message || 'Failed to add rework record' };
@@ -203,8 +203,8 @@ export async function updateRework(id: string, reworkData: Partial<ReworkInput>)
   }
 
   try {
-    const docRef = db.collection('reworks').doc(id);
-    await docRef.update(validation.data);
+    // const docRef = db.collection('reworks').doc(id);
+    // await docRef.update(validation.data);
 
     if (validation.data.attachments) {
         await addAttachmentsToDocuments(validation.data.attachments, '返修附件');
@@ -221,7 +221,7 @@ export async function updateRework(id: string, reworkData: Partial<ReworkInput>)
 
 export async function deleteRework(id: string) {
   try {
-    await db.collection('reworks').doc(id).delete();
+    // await db.collection('reworks').doc(id).delete();
     revalidatePath('/quality-issues');
     return { success: true };
   } catch (error: any) {

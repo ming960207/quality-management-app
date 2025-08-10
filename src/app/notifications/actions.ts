@@ -76,5 +76,3 @@ export async function getNotifications(): Promise<Notification[]> {
     return []; // Return empty on error
   }
 }
-
-    

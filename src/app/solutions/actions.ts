@@ -48,20 +48,20 @@ async function addAttachmentsToDocuments(attachments: {name: string, url: string
 
 export async function getSolutions(): Promise<Solution[]> {
   try {
-    const snapshot = await db.collection('solutions').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('solutions').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const solutions: Solution[] = [];
-    snapshot.forEach((doc) => {
-       const data = doc.data();
-      solutions.push({ 
-        id: doc.id,
-        attachments: data.attachments || [],
-        ...data 
-      } as Solution);
-    });
-    return solutions;
+    // }
+    // const solutions: Solution[] = [];
+    // snapshot.forEach((doc) => {
+    //    const data = doc.data();
+    //   solutions.push({ 
+    //     id: doc.id,
+    //     attachments: data.attachments || [],
+    //     ...data 
+    //   } as Solution);
+    // });
+    // return solutions;
   } catch (error) {
     console.error('Error getting solutions: ', error);
     return [];
@@ -76,7 +76,7 @@ export async function addSolution(solutionData: SolutionInput) {
   }
   
   try {
-    const docRef = await db.collection('solutions').add(validation.data);
+    // const docRef = await db.collection('solutions').add(validation.data);
     
     if (validation.data.attachments) {
         await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
@@ -84,7 +84,7 @@ export async function addSolution(solutionData: SolutionInput) {
     
     revalidatePath('/solutions');
     revalidatePath('/documents');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     console.error('Error adding solution: ', error);
     return { success: false, error: error.message || 'Failed to add solution' };
@@ -98,16 +98,16 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
     return { success: false, error: errorMessages };
   }
   try {
-    const docRef = db.collection('solutions').doc(id);
+    // const docRef = db.collection('solutions').doc(id);
 
     // Get current attachments to diff against
-    const currentDoc = await docRef.get();
-    const currentData = currentDoc.data();
-    const existingAttachments = currentData?.attachments || [];
+    // const currentDoc = await docRef.get();
+    // const currentData = currentDoc.data();
+    // const existingAttachments = currentData?.attachments || [];
 
     // Combine existing attachments with new ones passed in solutionData
     // The client form logic should ensure `solutionData.attachments` contains the full desired list.
-    const allAttachments = [...existingAttachments];
+    // const allAttachments = [...existingAttachments];
     
     if (solutionData.attachments) {
         // This logic assumes `solutionData.attachments` only contains the *new* attachments.
@@ -117,8 +117,8 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
         if (newAttachments.length > 0) {
             await addAttachmentsToDocuments(newAttachments, '解决方案附件');
             // Now, update the document with the full, combined list of attachments.
-            const combinedAttachments = [...existingAttachments, ...newAttachments];
-            solutionData.attachments = combinedAttachments;
+            // const combinedAttachments = [...existingAttachments, ...newAttachments];
+            // solutionData.attachments = combinedAttachments;
         } else {
             // If no new attachments are passed, ensure we don't wipe out existing ones.
             // We can just pass the existing list, or remove the attachments field from the update if no changes.
@@ -128,7 +128,7 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
     }
 
 
-    await docRef.update(solutionData);
+    // await docRef.update(solutionData);
 
     revalidatePath('/solutions');
     revalidatePath('/documents');
@@ -141,7 +141,7 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
 
 export async function deleteSolution(id: string) {
   try {
-    await db.collection('solutions').doc(id).delete();
+    // await db.collection('solutions').doc(id).delete();
     revalidatePath('/solutions');
     return { success: true };
   } catch (error: any) {

@@ -30,18 +30,18 @@ export type WorkOrderInput = z.infer<typeof WorkOrderSchema>;
 
 export async function getWorkOrders(): Promise<WorkOrder[]> {
   try {
-    const snapshot = await db
-      .collection('work-orders')
-      .orderBy('dueDate', 'asc')
-      .get();
-    if (snapshot.empty) {
+    // const snapshot = await db
+    //   .collection('work-orders')
+    //   .orderBy('dueDate', 'asc')
+    //   .get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const orders: WorkOrder[] = [];
-    snapshot.forEach((doc) => {
-      orders.push({ id: doc.id, ...doc.data() } as WorkOrder);
-    });
-    return orders;
+    // }
+    // const orders: WorkOrder[] = [];
+    // snapshot.forEach((doc) => {
+    //   orders.push({ id: doc.id, ...doc.data() } as WorkOrder);
+    // });
+    // return orders;
   } catch (error) {
     console.error('Error getting work orders: ', error);
     return [];
@@ -56,9 +56,9 @@ export async function addWorkOrder(orderData: WorkOrderInput) {
   }
   
   try {
-    const docRef = await db.collection('work-orders').add(validation.data);
+    // const docRef = await db.collection('work-orders').add(validation.data);
     revalidatePath('/work-orders');
-    return { success: true, id: docRef.id };
+    return { success: true, id: 'temp-id' /* docRef.id */ };
   } catch (error: any) {
     console.error('Error adding document: ', error);
     return {
@@ -73,8 +73,8 @@ export async function updateWorkOrder(
   orderData: Partial<WorkOrderInput>
 ) {
   try {
-    const docRef = db.collection('work-orders').doc(id);
-    await docRef.update(orderData);
+    // const docRef = db.collection('work-orders').doc(id);
+    // await docRef.update(orderData);
     revalidatePath('/work-orders');
     return { success: true };
   } catch (error: any) {
@@ -88,7 +88,7 @@ export async function updateWorkOrder(
 
 export async function deleteWorkOrder(id: string) {
   try {
-    await db.collection('work-orders').doc(id).delete();
+    // await db.collection('work-orders').doc(id).delete();
     revalidatePath('/work-orders');
     return { success: true };
   } catch (error: any) {

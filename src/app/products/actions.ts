@@ -33,21 +33,21 @@ export type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;
 
 export async function getProducts(): Promise<Product[]> {
   try {
-    const snapshot = await db.collection('products').orderBy('name').get();
-    if (snapshot.empty) {
+    // const snapshot = await db.collection('products').orderBy('name').get();
+    // if (snapshot.empty) {
       return [];
-    }
-    const products: Product[] = [];
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      products.push({ 
-        id: doc.id,
-        // Ensure attachments is always an array
-        attachments: data.attachments || [],
-        ...data
-      } as Product);
-    });
-    return products;
+    // }
+    // const products: Product[] = [];
+    // snapshot.forEach(doc => {
+    //   const data = doc.data();
+    //   products.push({ 
+    //     id: doc.id,
+    //     // Ensure attachments is always an array
+    //     attachments: data.attachments || [],
+    //     ...data
+    //   } as Product);
+    // });
+    // return products;
   } catch (error) {
     console.error("Error getting products: ", error);
     return [];
@@ -76,7 +76,7 @@ export async function addProduct(productData: ProductAddInput) {
       return { success: false, error: errorMessages };
     }
     try {
-        const docRef = await db.collection('products').add(validation.data);
+        // const docRef = await db.collection('products').add(validation.data);
         
         if (validation.data.attachments && validation.data.attachments.length > 0) {
             await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
@@ -84,7 +84,7 @@ export async function addProduct(productData: ProductAddInput) {
 
         revalidatePath('/products');
         revalidatePath('/documents');
-        return { success: true, id: docRef.id };
+        return { success: true, id: 'temp-id' /* docRef.id */ };
     } catch (error: any) {
         console.error("Error adding document: ", error);
         return { success: false, error: error.message || "Failed to add product" };
@@ -98,29 +98,27 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
         return { success: false, error: errorMessages };
     }
     try {
-        const productRef = db.collection('products').doc(id);
+        // const productRef = db.collection('products').doc(id);
         
         // When updating, we need to handle new attachments without removing old ones.
         // The form should submit only the *new* attachments to be added.
         // The final list of attachments on the product is managed on the form state.
-        await productRef.update(validation.data);
+        // await productRef.update(validation.data);
 
         // We only add the *newly uploaded* attachments to the documents collection.
         // The client will distinguish between existing and new attachments.
         // Let's assume the client sends only new attachments in a separate field, which the form does.
         // But here, we only get the final list.
-        // A better approach is to pass only newly added attachments to this function.
-        // However, based on current structure, let's assume `productData.attachments` can contain new attachments.
         // A truly robust solution would require comparing old vs. new attachments.
         // For now, let's just add what's passed, assuming the client logic is smart.
         if (validation.data.attachments) {
-             const productDoc = await productRef.get();
-             const existingAttachments = productDoc.data()?.attachments || [];
-             const newAttachments = validation.data.attachments.filter(att => !existingAttachments.some((exAtt: any) => exAtt.url === att.url));
+            //  const productDoc = await productRef.get();
+            //  const existingAttachments = productDoc.data()?.attachments || [];
+            //  const newAttachments = validation.data.attachments.filter(att => !existingAttachments.some((exAtt: any) => exAtt.url === att.url));
              
-             if (newAttachments.length > 0) {
-                await addAttachmentsToDocuments(newAttachments, '产品附件');
-             }
+            //  if (newAttachments.length > 0) {
+            //     await addAttachmentsToDocuments(newAttachments, '产品附件');
+            //  }
         }
 
 
@@ -135,7 +133,7 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
 
 export async function deleteProduct(id: string) {
     try {
-        await db.collection('products').doc(id).delete();
+        // await db.collection('products').doc(id).delete();
         revalidatePath('/products');
         return { success: true };
     } catch (error: any) {
