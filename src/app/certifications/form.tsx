@@ -39,10 +39,12 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { Product } from '@/lib/placeholder-data';
-import type { Certification } from './actions';
+import type { Certification } from './types';
 import { useEffect } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { Combobox } from '@/components/ui/combobox';
+import { parseISO } from 'date-fns';
+
 
 const attachmentSchema = z.object({
   name: z.string().min(1, '附件名称不能为空'),
@@ -101,8 +103,8 @@ export function CertificationForm({
       if (certification) {
         form.reset({
           ...certification,
-          applicationDate: new Date(certification.applicationDate),
-          expectedCompletionDate: new Date(certification.expectedCompletionDate),
+          applicationDate: parseISO(certification.applicationDate),
+          expectedCompletionDate: parseISO(certification.expectedCompletionDate),
           attachments: certification.attachments || [],
         });
       } else {

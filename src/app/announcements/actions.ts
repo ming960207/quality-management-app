@@ -1,15 +1,9 @@
 
 'use server';
 
-import { db } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-
-export interface Announcement {
-  id: string;
-  title: string;
-  content: string;
-}
+import type { Announcement } from './types';
 
 const AnnouncementSchema = z.object({
   title: z.string().min(1, '标题不能为空'),
@@ -19,20 +13,9 @@ const AnnouncementSchema = z.object({
 export type AnnouncementInput = z.infer<typeof AnnouncementSchema>;
 
 export async function getAnnouncements(): Promise<Announcement[]> {
-  try {
-    // const snapshot = await db.collection('announcements').get();
-    // if (snapshot.empty) {
-      return [];
-    // }
-    // const announcements: Announcement[] = [];
-    // snapshot.forEach((doc) => {
-    //   announcements.push({ id: doc.id, ...doc.data() } as Announcement);
-    // });
-    // return announcements;
-  } catch (error) {
-    console.error('Error getting announcements: ', error);
-    return [];
-  }
+  // TODO: Implement MySQL query to fetch announcements.
+  console.log('Fetching announcements from MySQL is not implemented.');
+  return [];
 }
 
 export async function addAnnouncement(data: AnnouncementInput) {
@@ -43,10 +26,12 @@ export async function addAnnouncement(data: AnnouncementInput) {
   }
 
   try {
-    // const docRef = await db.collection('announcements').add(validation.data);
+    // TODO: Implement MySQL INSERT for a new announcement.
+    const newId = `anno_${new Date().getTime()}`;
+    console.log('Adding announcement to MySQL is not implemented.');
     revalidatePath('/settings');
     revalidatePath('/');
-    return { success: true, id: 'temp-id' /* docRef.id */ };
+    return { success: true, id: newId };
   } catch (error: any) {
     return { success: false, error: error.message || 'Failed to add announcement' };
   }
@@ -60,7 +45,8 @@ export async function updateAnnouncement(id: string, data: Partial<AnnouncementI
   }
 
   try {
-    // await db.collection('announcements').doc(id).update(validation.data);
+    // TODO: Implement MySQL UPDATE for the announcement with the given id.
+    console.log(`Updating announcement ${id} in MySQL is not implemented.`);
     revalidatePath('/settings');
     revalidatePath('/');
     return { success: true };
@@ -71,7 +57,8 @@ export async function updateAnnouncement(id: string, data: Partial<AnnouncementI
 
 export async function deleteAnnouncement(id: string) {
   try {
-    // await db.collection('announcements').doc(id).delete();
+    // TODO: Implement MySQL DELETE for the announcement with the given id.
+    console.log(`Deleting announcement ${id} from MySQL is not implemented.`);
     revalidatePath('/settings');
     revalidatePath('/');
     return { success: true };

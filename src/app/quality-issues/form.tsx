@@ -32,7 +32,7 @@ import {
 import type { Product } from '@/lib/placeholder-data';
 import { useEffect } from 'react';
 import { Textarea } from '@/components/ui/textarea';
-import type { QualityIssue } from './actions';
+import type { QualityIssue } from './types';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Combobox } from '@/components/ui/combobox';
 
@@ -128,7 +128,7 @@ export function QualityIssueForm({
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                       className="flex space-x-4"
                     >
                       <FormItem className="flex items-center space-x-2">
@@ -219,7 +219,7 @@ export function QualityIssueForm({
                     <FormLabel>优先级</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -247,7 +247,7 @@ export function QualityIssueForm({
                     <FormLabel>状态</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>

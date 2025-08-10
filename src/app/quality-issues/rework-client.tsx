@@ -56,7 +56,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
 import { ReworkForm, type ReworkFormValues } from './rework-form';
-import type { Rework } from './actions';
+import type { Rework } from './types';
 import {
   addRework,
   updateRework,

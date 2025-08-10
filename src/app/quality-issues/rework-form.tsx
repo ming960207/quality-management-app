@@ -30,9 +30,9 @@ import {
 import { CalendarIcon, Trash2, File as FileIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import type { Product } from '@/lib/placeholder-data';
-import type { Rework } from './actions';
+import type { Rework } from './types';
 import { useEffect } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { Combobox } from '@/components/ui/combobox';
@@ -91,7 +91,7 @@ export function ReworkForm({
       if (rework) {
         form.reset({
           ...rework,
-          reworkDate: new Date(rework.reworkDate),
+          reworkDate: parseISO(rework.reworkDate),
           attachments: rework.attachments || [],
         });
       } else {

@@ -37,11 +37,11 @@ import {
 import { CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { useEffect } from 'react';
 import { Slider } from '@/components/ui/slider';
 import type { Product } from '@/lib/placeholder-data';
-import type { WorkOrder } from './actions';
+import type { WorkOrder } from './types';
 import { Combobox } from '@/components/ui/combobox';
 
 const formSchema = z.object({
@@ -92,7 +92,7 @@ export function WorkOrderForm({
       if (order) {
         form.reset({
           ...order,
-          dueDate: new Date(order.dueDate),
+          dueDate: parseISO(order.dueDate),
           productId: order.productId || '',
         });
       } else {
@@ -186,7 +186,7 @@ export function WorkOrderForm({
                     <FormLabel>优先级</FormLabel>
                     <Select
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -283,7 +283,6 @@ export function WorkOrderForm({
                         <FormLabel>进度 ({field.value}%)</FormLabel>
                         <FormControl>
                              <Slider
-                                defaultValue={[field.value]}
                                 value={[field.value]}
                                 onValueChange={(value) => {
                                     field.onChange(value[0]);

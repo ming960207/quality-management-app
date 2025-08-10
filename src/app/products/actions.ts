@@ -1,11 +1,12 @@
 
 'use server';
 
-import { db } from '@/lib/firebase-admin';
-import type { Product } from '@/lib/placeholder-data';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { addDocument } from '@/app/documents/actions';
+import type { Product } from './types'; // Assuming types are defined elsewhere
+
+// --- Schemas based on API.md ---
 
 const AttachmentSchema = z.object({
   name: z.string(),
@@ -30,44 +31,28 @@ export type ProductAddInput = z.infer<typeof ProductAddSchema>;
 const ProductUpdateSchema = ProductAddSchema.partial();
 export type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;
 
+// --- Server Actions aligned with MySQL API.md ---
 
 export async function getProducts(): Promise<Product[]> {
-  try {
-    // const snapshot = await db.collection('products').orderBy('name').get();
-    // if (snapshot.empty) {
-      return [];
-    // }
-    // const products: Product[] = [];
-    // snapshot.forEach(doc => {
-    //   const data = doc.data();
-    //   products.push({ 
-    //     id: doc.id,
-    //     // Ensure attachments is always an array
-    //     attachments: data.attachments || [],
-    //     ...data
-    //   } as Product);
-    // });
-    // return products;
-  } catch (error) {
-    console.error("Error getting products: ", error);
-    return [];
-  }
+  // TODO: Implement MySQL query to fetch products and their attachments via JOIN.
+  console.log('Fetching products from MySQL is not implemented.');
+  return [];
 }
 
-async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], documentType: string) {
+async function addAttachmentsToDocuments(attachments: {name: string, url: string}[], relatedId: string, tableName: string) {
     if (!attachments || attachments.length === 0) return;
 
     const docPromises = attachments.map(att => {
         return addDocument({
             name: att.name,
             url: att.url,
-            type: documentType,
-            createdAt: new Date().toISOString(),
+            type: `${tableName} 附件`, // e.g., 'products 附件'
+            relatedId: relatedId,
+            tableName: tableName,
         });
     });
     await Promise.all(docPromises);
 }
-
 
 export async function addProduct(productData: ProductAddInput) {
     const validation = ProductAddSchema.safeParse(productData);
@@ -75,18 +60,21 @@ export async function addProduct(productData: ProductAddInput) {
       const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
       return { success: false, error: errorMessages };
     }
+    
     try {
-        // const docRef = await db.collection('products').add(validation.data);
-        
+        // TODO: Implement MySQL INSERT for a new product.
+        // const newProductId = '...'; // Get ID from DB insert
+        const newProductId = `prod_${new Date().getTime()}`; // Placeholder ID
+        console.log('Adding product to MySQL is not implemented.');
+
         if (validation.data.attachments && validation.data.attachments.length > 0) {
-            await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
+            await addAttachmentsToDocuments(validation.data.attachments, newProductId, 'products');
         }
 
         revalidatePath('/products');
         revalidatePath('/documents');
-        return { success: true, id: 'temp-id' /* docRef.id */ };
+        return { success: true, id: newProductId };
     } catch (error: any) {
-        console.error("Error adding document: ", error);
         return { success: false, error: error.message || "Failed to add product" };
     }
 }
@@ -97,47 +85,31 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
         const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
         return { success: false, error: errorMessages };
     }
+    
     try {
-        // const productRef = db.collection('products').doc(id);
-        
-        // When updating, we need to handle new attachments without removing old ones.
-        // The form should submit only the *new* attachments to be added.
-        // The final list of attachments on the product is managed on the form state.
-        // await productRef.update(validation.data);
+        // TODO: Implement MySQL UPDATE for the product with the given id.
+        console.log(`Updating product ${id} in MySQL is not implemented.`);
 
-        // We only add the *newly uploaded* attachments to the documents collection.
-        // The client will distinguish between existing and new attachments.
-        // Let's assume the client sends only new attachments in a separate field, which the form does.
-        // But here, we only get the final list.
-        // A truly robust solution would require comparing old vs. new attachments.
-        // For now, let's just add what's passed, assuming the client logic is smart.
-        if (validation.data.attachments) {
-            //  const productDoc = await productRef.get();
-            //  const existingAttachments = productDoc.data()?.attachments || [];
-            //  const newAttachments = validation.data.attachments.filter(att => !existingAttachments.some((exAtt: any) => exAtt.url === att.url));
-             
-            //  if (newAttachments.length > 0) {
-            //     await addAttachmentsToDocuments(newAttachments, '产品附件');
-            //  }
+        // The client should only send *new* attachments.
+        if (validation.data.attachments && validation.data.attachments.length > 0) {
+           await addAttachmentsToDocuments(validation.data.attachments, id, 'products');
         }
-
 
         revalidatePath('/products');
         revalidatePath('/documents');
         return { success: true };
     } catch (error: any) {
-        console.error("Error updating document: ", error);
         return { success: false, error: error.message || "Failed to update product" };
     }
 }
 
 export async function deleteProduct(id: string) {
     try {
-        // await db.collection('products').doc(id).delete();
+        // TODO: Implement MySQL DELETE for the product with the given id.
+        console.log(`Deleting product ${id} from MySQL is not implemented.`);
         revalidatePath('/products');
         return { success: true };
     } catch (error: any) {
-        console.error("Error deleting document: ", error);
         return { success: false, error: "Failed to delete product" };
     }
 }

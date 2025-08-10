@@ -55,7 +55,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { QualityIssue, Rework } from './actions';
+import type { QualityIssue, Rework } from './types';
 import type { Product } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { QualityIssueForm, type QualityIssueFormValues } from './form';

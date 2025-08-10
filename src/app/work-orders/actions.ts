@@ -1,20 +1,9 @@
 
 'use server';
 
-import { db } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-
-export interface WorkOrder {
-  id: string;
-  task: string;
-  productId?: string;
-  assignedTo: string;
-  priority: '高' | '中' | '低';
-  status: '未开始' | '进行中' | '已完成';
-  dueDate: string; // ISO 8601 string for date
-  progress: number;
-}
+import type { WorkOrder } from './types';
 
 const WorkOrderSchema = z.object({
   task: z.string().min(1, '任务名称不能为空'),
@@ -22,30 +11,16 @@ const WorkOrderSchema = z.object({
   assignedTo: z.string().min(1, '必须指定负责人'),
   priority: z.enum(['高', '中', '低']),
   status: z.enum(['未开始', '进行中', '已完成']),
-  dueDate: z.string().min(1, '必须选择一个截止日期'),
+  dueDate: z.string().min(1, '必须选择一个截止日期'), // YYYY-MM-DD
   progress: z.coerce.number().int().min(0).max(100).default(0),
 });
 
 export type WorkOrderInput = z.infer<typeof WorkOrderSchema>;
 
 export async function getWorkOrders(): Promise<WorkOrder[]> {
-  try {
-    // const snapshot = await db
-    //   .collection('work-orders')
-    //   .orderBy('dueDate', 'asc')
-    //   .get();
-    // if (snapshot.empty) {
-      return [];
-    // }
-    // const orders: WorkOrder[] = [];
-    // snapshot.forEach((doc) => {
-    //   orders.push({ id: doc.id, ...doc.data() } as WorkOrder);
-    // });
-    // return orders;
-  } catch (error) {
-    console.error('Error getting work orders: ', error);
-    return [];
-  }
+  // TODO: Implement MySQL query to fetch work orders.
+  console.log('Fetching work orders from MySQL is not implemented.');
+  return [];
 }
 
 export async function addWorkOrder(orderData: WorkOrderInput) {
@@ -56,11 +31,14 @@ export async function addWorkOrder(orderData: WorkOrderInput) {
   }
   
   try {
-    // const docRef = await db.collection('work-orders').add(validation.data);
+    // TODO: Implement MySQL INSERT for a new work order.
+    // const newWorkOrderId = '...';
+    const newWorkOrderId = `wo_${new Date().getTime()}`;
+    console.log('Adding work order to MySQL is not implemented.');
+
     revalidatePath('/work-orders');
-    return { success: true, id: 'temp-id' /* docRef.id */ };
+    return { success: true, id: newWorkOrderId };
   } catch (error: any) {
-    console.error('Error adding document: ', error);
     return {
       success: false,
       error: error.message || 'Failed to add work order',
@@ -72,13 +50,18 @@ export async function updateWorkOrder(
   id: string,
   orderData: Partial<WorkOrderInput>
 ) {
+  const validation = WorkOrderSchema.partial().safeParse(orderData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
   try {
-    // const docRef = db.collection('work-orders').doc(id);
-    // await docRef.update(orderData);
+    // TODO: Implement MySQL UPDATE for the work order with the given id.
+    console.log(`Updating work order ${id} in MySQL is not implemented.`);
     revalidatePath('/work-orders');
     return { success: true };
   } catch (error: any) {
-    console.error('Error updating document: ', error);
     return {
       success: false,
       error: error.message || 'Failed to update work order',
@@ -88,11 +71,11 @@ export async function updateWorkOrder(
 
 export async function deleteWorkOrder(id: string) {
   try {
-    // await db.collection('work-orders').doc(id).delete();
+    // TODO: Implement MySQL DELETE for the work order with the given id.
+    console.log(`Deleting work order ${id} from MySQL is not implemented.`);
     revalidatePath('/work-orders');
     return { success: true };
   } catch (error: any) {
-    console.error('Error deleting document: ', error);
     return {
       success: false,
       error: error.message || 'Failed to delete work order',

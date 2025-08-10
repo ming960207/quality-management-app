@@ -27,23 +27,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getQualityIssues } from './quality-issues/actions';
-import type { QualityIssue } from './quality-issues/actions';
-import { getCertifications } from './certifications/actions';
-import type { Certification } from './certifications/actions';
-import { getWorkOrders } from './work-orders/actions';
-import type { WorkOrder } from './work-orders/actions';
-import { getSolutions } from './solutions/actions';
-import type { Solution } from './solutions/actions';
+import { getQualityIssues, type QualityIssue } from './quality-issues/actions';
+import { getCertifications, type Certification } from './certifications/actions';
+import { getWorkOrders, type WorkOrder } from './work-orders/actions';
+import { getSolutions, type Solution } from './solutions/actions';
 import AnnouncementCarousel from '@/components/announcement-carousel';
 import { getProducts } from './products/actions';
 import type { Product } from '@/lib/placeholder-data';
-import { getProductionPlans } from './production-plan/actions';
-import { format } from 'date-fns';
+import { getProductionPlans, type ProductionPlan } from './production-plan/actions';
+import { getAnnouncements, type Announcement } from '@/app/announcements/actions';
+import { format, parseISO } from 'date-fns';
 import { useState, useEffect, useMemo } from 'react';
 import { generateReportFlow } from '@/ai/flows/report';
 import { useToast } from '@/hooks/use-toast';
-import { getAnnouncements, type Announcement } from '@/app/announcements/actions';
 
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
@@ -60,7 +56,7 @@ export default function DashboardPage() {
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [solutions, setSolutions] = useState<Solution[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [productionPlans, setProductionPlans] = useState<any[]>([]);
+  const [productionPlans, setProductionPlans] = useState<ProductionPlan[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isGeneratingReport, setIsGeneratingReport] = useState<false | 'weekly' | 'monthly'>(false);
   const { toast } = useToast();
@@ -270,7 +266,7 @@ export default function DashboardPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>{issue.description}</TableCell>
-                    <TableCell>{format(new Date(issue.createdDate), 'yyyy-MM-dd')}</TableCell>
+                    <TableCell>{format(parseISO(issue.createdDate), 'yyyy-MM-dd')}</TableCell>
                   </TableRow>
                 )
               })}

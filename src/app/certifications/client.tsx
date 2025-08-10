@@ -59,7 +59,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
 import { CertificationForm, type CertificationFormValues } from './form';
-import type { Certification } from './actions';
+import type { Certification } from './types';
 import {
   addCertification,
   updateCertification,
@@ -483,8 +483,8 @@ export default function CertificationsClient({
                           {cert.status}
                         </Badge>
                       </TableCell>
-                      <TableCell>{format(new Date(cert.applicationDate), 'yyyy-MM-dd')}</TableCell>
-                      <TableCell>{format(new Date(cert.expectedCompletionDate), 'yyyy-MM-dd')}</TableCell>
+                      <TableCell>{cert.applicationDate}</TableCell>
+                      <TableCell>{cert.expectedCompletionDate}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
