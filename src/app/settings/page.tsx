@@ -30,23 +30,31 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { users, notifications } from '@/lib/placeholder-data';
+import { users } from '@/lib/placeholder-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { useTheme } from "next-themes";
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
+import { getNotifications, type Notification } from '@/app/notifications/actions';
+import Link from 'next/link';
 
 export default function SettingsPage() {
   const { setTheme, theme } = useTheme();
   const { toast } = useToast();
   const [logoUrl, setLogoUrl] = useState('');
+  const [notifications, setNotifications] = useState<Notification[]>([]);
 
   useEffect(() => {
     const storedLogoUrl = localStorage.getItem('logoUrl');
     if (storedLogoUrl) {
       setLogoUrl(storedLogoUrl);
     }
+     const fetchNotifications = async () => {
+        const fetchedNotifications = await getNotifications();
+        setNotifications(fetchedNotifications);
+    };
+    fetchNotifications();
   }, []);
 
   const handleSaveLogo = () => {
@@ -275,13 +283,15 @@ export default function SettingsPage() {
                <h3 className="font-medium">通知历史</h3>
                 <div className="space-y-2">
                   {notifications.map((notification) => (
-                    <div key={notification.id} className="flex items-start gap-3 rounded-lg border p-3">
-                      <div className={`mt-1 h-2 w-2 rounded-full ${notification.read ? 'bg-transparent' : 'bg-primary'}`} />
-                      <div>
-                        <p className="text-sm font-medium">{notification.title}</p>
-                        <p className="text-xs text-muted-foreground">{notification.description}</p>
-                      </div>
-                    </div>
+                    <Link key={notification.id} href={notification.href} className="block rounded-lg border p-3 hover:bg-muted/50">
+                        <div className="flex items-start gap-3">
+                        <div className={`mt-1 h-2 w-2 rounded-full ${notification.read ? 'bg-transparent' : 'bg-primary'}`} />
+                        <div>
+                            <p className="text-sm font-medium">{notification.title}</p>
+                            <p className="text-xs text-muted-foreground">{notification.description}</p>
+                        </div>
+                        </div>
+                    </Link>
                   ))}
                 </div>
             </div>
@@ -291,3 +301,5 @@ export default function SettingsPage() {
     </Tabs>
   );
 }
+
+    

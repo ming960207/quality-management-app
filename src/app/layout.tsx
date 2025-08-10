@@ -38,12 +38,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { notifications } from '@/lib/placeholder-data';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ThemeProvider } from '@/components/theme-provider';
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { getNotifications, type Notification } from '@/app/notifications/actions';
 
 
 export default function RootLayout({
@@ -52,6 +52,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     const storedLogoUrl = localStorage.getItem('logoUrl');
@@ -65,8 +67,17 @@ export default function RootLayout({
     };
 
     window.addEventListener('storage', handleStorageChange);
-    // Listen for custom event
     window.addEventListener('logoChanged', handleStorageChange);
+
+    const fetchNotifications = async () => {
+        const fetchedNotifications = await getNotifications();
+        setNotifications(fetchedNotifications);
+        // For now, all fetched notifications are considered "unread" for demo purposes.
+        // A real implementation would involve a "read" status in the database.
+        setUnreadCount(fetchedNotifications.length);
+    };
+
+    fetchNotifications();
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
@@ -74,9 +85,6 @@ export default function RootLayout({
     };
   }, []);
 
-  // Metadata can't be in a client component, but we can manage the title dynamically if needed.
-  // For now, we'll keep the static metadata approach and just handle the dynamic parts.
-  // We'll set the title via useEffect to avoid conflicts.
   useEffect(() => {
     document.title = '理工光科质量工作台';
   }, []);
@@ -221,9 +229,11 @@ export default function RootLayout({
                   <PopoverTrigger asChild>
                     <Button variant="ghost" size="icon" className="relative">
                       <Bell className="h-5 w-5" />
-                      <Badge variant="destructive" className="absolute -right-1 -top-1 h-4 min-w-4 justify-center p-0.5 text-xs">
-                        {notifications.filter((n) => !n.read).length}
-                      </Badge>
+                      {unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -right-1 -top-1 h-4 min-w-4 justify-center p-0.5 text-xs">
+                          {unreadCount}
+                        </Badge>
+                      )}
                       <span className="sr-only">通知</span>
                     </Button>
                   </PopoverTrigger>
@@ -233,15 +243,23 @@ export default function RootLayout({
                     </div>
                     <Separator />
                     <div className="max-h-96 overflow-y-auto">
-                      {notifications.map((notification) => (
-                        <div key={notification.id} className="flex items-start gap-3 p-4 hover:bg-muted/50">
-                          {!notification.read && <div className="mt-1 h-2 w-2 rounded-full bg-primary" />}
-                          <div className={notification.read ? 'ml-5' : ''}>
-                            <p className="text-sm font-medium">{notification.title}</p>
-                            <p className="text-xs text-muted-foreground">{notification.description}</p>
+                      {notifications.length > 0 ? (
+                        notifications.map((notification) => (
+                          <Link key={notification.id} href={notification.href} className="block hover:bg-muted/50">
+                            <div className="flex items-start gap-3 p-4">
+                              <div className="mt-1 h-2 w-2 rounded-full bg-primary" />
+                              <div>
+                                <p className="text-sm font-medium">{notification.title}</p>
+                                <p className="text-xs text-muted-foreground">{notification.description}</p>
+                              </div>
+                            </div>
+                          </Link>
+                        ))
+                      ) : (
+                         <div className="p-4 text-center text-sm text-muted-foreground">
+                            暂无新通知
                           </div>
-                        </div>
-                      ))}
+                      )}
                     </div>
                      <Separator />
                     <div className="p-2 text-center">
