@@ -196,7 +196,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         let errorCount = 0;
         let successCount = 0;
         let line = 1;
-        let aborted = false;
 
         Papa.parse(file, {
             header: true,
@@ -204,11 +203,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             step: async (results: ParseResult<any>, parser) => {
                  parser.pause();
                  line++;
-
-                 if (aborted) {
-                    parser.resume();
-                    return;
-                }
                 
                 const item = results.data;
                 
@@ -217,7 +211,18 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                     return;
                 }
 
+                if (errorCount > 0) {
+                  parser.abort();
+                  setIsSubmitting(false);
+                  return;
+                }
+
                 try {
+                    // Data cleaning
+                    if (item.category === '自材') {
+                        item.category = '自研';
+                    }
+
                     if (item.name && item.model && item.code && item.category && item.inventory) {
                         const result = await addProduct({
                             name: item.name,
@@ -236,7 +241,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                                 description: result.error,
                                 variant: 'destructive',
                             });
-                           aborted = true;
                            parser.abort();
                         }
                     } else {
@@ -246,7 +250,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         description: '缺少必要的列，请检查文件是否符合模板要求。',
                         variant: 'destructive',
                       });
-                      aborted = true;
                       parser.abort();
                     }
                 } catch(err: any) {
@@ -256,27 +259,20 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         description: err.message,
                         variant: 'destructive',
                     });
-                    aborted = true;
                     parser.abort();
                 } finally {
                     parser.resume();
                 }
             },
             complete: () => {
-                setIsSubmitting(false);
-                if (!aborted && errorCount === 0 && successCount > 0) {
+                if (errorCount === 0) {
                      toast({
                         title: '导入成功',
                         description: `${successCount}个产品已成功导入。`,
                     });
                     startTransition(() => router.refresh());
-                } else if (successCount === 0 && errorCount === 0) {
-                    toast({
-                        title: '导入未完成',
-                        description: '未找到可导入的数据，请检查文件内容。',
-                        variant: 'destructive',
-                    });
                 }
+                setIsSubmitting(false);
             },
             error: (error: any) => {
                 setIsSubmitting(false);
