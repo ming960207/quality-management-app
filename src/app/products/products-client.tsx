@@ -196,6 +196,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         let errorCount = 0;
         let successCount = 0;
         let line = 1;
+        let aborted = false;
 
         Papa.parse(file, {
             header: true,
@@ -204,11 +205,11 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                  parser.pause();
                  line++;
 
-                 if (errorCount > 0) {
-                    parser.abort();
-                    setIsSubmitting(false);
+                 if (aborted) {
+                    parser.resume();
                     return;
                 }
+                
                 const item = results.data;
                 
                 if (Object.values(item).every(val => val === '' || val === null)) {
@@ -235,6 +236,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                                 description: result.error,
                                 variant: 'destructive',
                             });
+                           aborted = true;
                            parser.abort();
                         }
                     } else {
@@ -244,6 +246,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         description: '缺少必要的列，请检查文件是否符合模板要求。',
                         variant: 'destructive',
                       });
+                      aborted = true;
                       parser.abort();
                     }
                 } catch(err: any) {
@@ -253,20 +256,27 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         description: err.message,
                         variant: 'destructive',
                     });
+                    aborted = true;
                     parser.abort();
                 } finally {
                     parser.resume();
                 }
             },
             complete: () => {
-                if (errorCount === 0) {
+                setIsSubmitting(false);
+                if (!aborted && errorCount === 0 && successCount > 0) {
                      toast({
                         title: '导入成功',
                         description: `${successCount}个产品已成功导入。`,
                     });
                     startTransition(() => router.refresh());
+                } else if (successCount === 0 && errorCount === 0) {
+                    toast({
+                        title: '导入未完成',
+                        description: '未找到可导入的数据，请检查文件内容。',
+                        variant: 'destructive',
+                    });
                 }
-                setIsSubmitting(false);
             },
             error: (error: any) => {
                 setIsSubmitting(false);
