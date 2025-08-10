@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { kpiData, announcements } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb, Download } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb, Download, Loader2 } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,7 +59,7 @@ export default function DashboardPage() {
   const [solutions, setSolutions] = useState<Solution[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [productionPlans, setProductionPlans] = useState<any[]>([]);
-  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+  const [isGeneratingReport, setIsGeneratingReport] = useState<false | 'weekly' | 'monthly'>(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function DashboardPage() {
   }, [issues, certifications, workOrders, solutions]);
 
   const handleGenerateReport = async (period: 'weekly' | 'monthly') => {
-      setIsGeneratingReport(true);
+      setIsGeneratingReport(period);
       toast({
           title: '正在生成报告...',
           description: `请稍候，${period === 'weekly' ? '周报' : '月报'}正在后台生成中。`,
@@ -156,20 +156,22 @@ export default function DashboardPage() {
              <CardTitle className="text-base">公告栏</CardTitle>
            </div>
            <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => handleGenerateReport('weekly')} disabled={isGeneratingReport}>
-               <Download className="mr-2 h-4 w-4" />
-               导出周报
+            <Button variant="outline" size="sm" onClick={() => handleGenerateReport('weekly')} disabled={!!isGeneratingReport}>
+              {isGeneratingReport === 'weekly' ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
+              {isGeneratingReport === 'weekly' ? '正在导出...' : '导出周报'}
              </Button>
-             <Button variant="outline" size="sm" onClick={() => handleGenerateReport('monthly')} disabled={isGeneratingReport}>
-               <Download className="mr-2 h-4 w-4" />
-               导出月报
+             <Button variant="outline" size="sm" onClick={() => handleGenerateReport('monthly')} disabled={!!isGeneratingReport}>
+              {isGeneratingReport === 'monthly' ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+               {isGeneratingReport === 'monthly' ? '正在导出...' : '导出月报'}
              </Button>
-            {userRole === '管理员' && (
-             <Button variant="outline" size="sm">
-               <Edit className="mr-2 h-4 w-4" />
-               编辑公告
-             </Button>
-           )}
            </div>
         </CardHeader>
         <CardContent className="pt-0">
@@ -262,3 +264,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
