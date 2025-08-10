@@ -188,6 +188,8 @@ export default function CertificationsClient({
         const product = products.find(p => p.id === cert.productId);
         return {
             '产品ID': cert.productId,
+            '产品名称': product?.name || 'N/A',
+            '产品型号': product?.model || 'N/A',
             '认证类型': cert.certificationType,
             '发证机构': cert.issuingBody,
             '状态': cert.status,
@@ -223,30 +225,33 @@ export default function CertificationsClient({
           header: true,
           skipEmptyLines: true,
           step: async (results: ParseResult<any>, parser) => {
-            parser.pause(); // Pause parsing to wait for async operation
+            parser.pause();
             line++;
             
-            if (errorCount > 0) {
-              parser.abort();
-              setIsSubmitting(false);
-              return;
-            }
-
-            const item = results.data;
-            
-            // Ignore empty rows
-            if (Object.values(item).every(val => val === '' || val === null)) {
-                parser.resume();
-                return;
-            }
-
             try {
-               if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
+              const item = results.data;
+              
+              if (Object.values(item).every(val => val === '' || val === null)) {
+                  parser.resume();
+                  return;
+              }
+
+              if (errorCount > 0) {
+                parser.abort();
+                return;
+              }
+
+              const validStatus = ['待提交', '进行中', '已完成'];
+              if (!validStatus.includes(item.status)) {
+                  item.status = '待提交'; // Set to default
+              }
+
+              if(item.productId && item.certificationType && item.issuingBody && item.status && item.applicationDate && item.expectedCompletionDate) {
                   const result = await addCertification({
                       productId: item.productId,
                       certificationType: item.certificationType,
                       issuingBody: item.issuingBody,
-                      status: item.status,
+                      status: item.status as any,
                       applicationDate: item.applicationDate,
                       expectedCompletionDate: item.expectedCompletionDate,
                   });
@@ -283,14 +288,14 @@ export default function CertificationsClient({
             }
           },
           complete: () => {
+              setIsSubmitting(false);
               if (errorCount === 0) {
                  toast({
-                    title: '导入成功',
+                    title: '导入完成',
                     description: `${successCount}条认证记录已成功导入。`,
                 });
                 startTransition(() => router.refresh());
               }
-              setIsSubmitting(false);
           },
           error: (error: any) => {
               setIsSubmitting(false);
@@ -301,7 +306,6 @@ export default function CertificationsClient({
               });
           },
       });
-      // Reset file input
       e.target.value = '';
   };
 
@@ -474,3 +478,5 @@ export default function CertificationsClient({
     </>
   );
 }
+
+    

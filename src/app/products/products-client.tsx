@@ -204,54 +204,57 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                  parser.pause();
                  line++;
                 
-                const item = results.data;
-                
-                if (Object.values(item).every(val => val === '' || val === null)) {
-                    parser.resume();
-                    return;
-                }
-
-                if (errorCount > 0) {
-                  parser.abort();
-                  setIsSubmitting(false);
-                  return;
-                }
-
                 try {
-                    // Data cleaning
-                    if (item.category === '自材') {
-                        item.category = '自研';
-                    }
+                  const item = results.data;
+                  
+                  if (Object.values(item).every(val => val === '' || val === null)) {
+                      parser.resume();
+                      return;
+                  }
 
-                    if (item.name && item.model && item.code && item.category && item.inventory) {
-                        const result = await addProduct({
-                            name: item.name,
-                            model: item.model,
-                            code: item.code,
-                            category: item.category,
-                            inventory: parseInt(item.inventory, 10) || 0,
-                        });
+                  if (errorCount > 0) {
+                    parser.abort();
+                    return;
+                  }
 
-                        if (result.success) {
-                            successCount++;
-                        } else {
-                            errorCount++;
-                            toast({
-                                title: `导入失败于第 ${line} 行`,
-                                description: result.error,
-                                variant: 'destructive',
-                            });
-                           parser.abort();
-                        }
-                    } else {
-                      errorCount++;
-                      toast({
-                        title: `导入失败于第 ${line} 行`,
-                        description: '缺少必要的列，请检查文件是否符合模板要求。',
-                        variant: 'destructive',
+                  const validCategories = ["自研", "OEM", "开发中"];
+                  if (!validCategories.includes(item.category)) {
+                      if (item.category === '自材') {
+                        item.category = '自研'; // Fix common typo
+                      } else {
+                        item.category = '自研'; // Default to '自研' if invalid
+                      }
+                  }
+
+                  if (item.name && item.model && item.code && item.category && item.inventory) {
+                      const result = await addProduct({
+                          name: item.name,
+                          model: item.model,
+                          code: item.code,
+                          category: item.category as any,
+                          inventory: parseInt(item.inventory, 10) || 0,
                       });
-                      parser.abort();
-                    }
+
+                      if (result.success) {
+                          successCount++;
+                      } else {
+                          errorCount++;
+                          toast({
+                              title: `导入失败于第 ${line} 行`,
+                              description: result.error,
+                              variant: 'destructive',
+                          });
+                         parser.abort();
+                      }
+                  } else {
+                    errorCount++;
+                    toast({
+                      title: `导入失败于第 ${line} 行`,
+                      description: '缺少必要的列，请检查文件是否符合模板要求。',
+                      variant: 'destructive',
+                    });
+                    parser.abort();
+                  }
                 } catch(err: any) {
                     errorCount++;
                     toast({
@@ -265,14 +268,14 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 }
             },
             complete: () => {
+                setIsSubmitting(false);
                 if (errorCount === 0) {
                      toast({
-                        title: '导入成功',
+                        title: '导入完成',
                         description: `${successCount}个产品已成功导入。`,
                     });
                     startTransition(() => router.refresh());
                 }
-                setIsSubmitting(false);
             },
             error: (error: any) => {
                 setIsSubmitting(false);
@@ -441,3 +444,5 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     </>
   );
 }
+
+    

@@ -170,6 +170,8 @@ export default function WorkOrdersClient({
       return {
         '任务': o.task,
         '产品ID': o.productId || '',
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
         '负责人': o.assignedTo,
         '优先级': o.priority,
         '状态': o.status,
@@ -209,50 +211,58 @@ export default function WorkOrdersClient({
         parser.pause();
         line++;
         
-        if (errorCount > 0) {
-            parser.abort();
-            setIsSubmitting(false);
-            return;
-        }
-
-        const item = results.data;
-        
-        if (Object.values(item).every(val => val === '' || val === null)) {
-            parser.resume();
-            return;
-        }
-        
         try {
-            if (item.task && item.assignedTo && item.priority && item.status && item.dueDate) {
-                const result = await addWorkOrder({
-                  task: item.task,
-                  productId: item.productId || undefined,
-                  assignedTo: item.assignedTo,
-                  priority: item.priority,
-                  status: item.status,
-                  dueDate: item.dueDate,
-                  progress: parseInt(item.progress, 10) || 0,
-                });
-                 if (result.success) {
-                    successCount++;
-                } else {
-                    errorCount++;
-                    toast({
-                        title: `导入失败于第 ${line} 行`,
-                        description: result.error,
-                        variant: 'destructive',
-                    });
-                    parser.abort();
-                }
-            } else {
-                errorCount++;
-                toast({
-                    title: `导入失败于第 ${line} 行`,
-                    description: '缺少必要的列，请检查文件是否符合模板要求。',
-                    variant: 'destructive',
-                });
-                parser.abort();
-            }
+          const item = results.data;
+        
+          if (Object.values(item).every(val => val === '' || val === null)) {
+              parser.resume();
+              return;
+          }
+          
+          if (errorCount > 0) {
+              parser.abort();
+              return;
+          }
+
+          const validPriorities = ['高', '中', '低'];
+          if (!validPriorities.includes(item.priority)) {
+              item.priority = '中';
+          }
+          const validStatuses = ['未开始', '进行中', '已完成'];
+          if (!validStatuses.includes(item.status)) {
+              item.status = '未开始';
+          }
+
+          if (item.task && item.assignedTo && item.priority && item.status && item.dueDate) {
+              const result = await addWorkOrder({
+                task: item.task,
+                productId: item.productId || undefined,
+                assignedTo: item.assignedTo,
+                priority: item.priority as any,
+                status: item.status as any,
+                dueDate: item.dueDate,
+                progress: parseInt(item.progress, 10) || 0,
+              });
+               if (result.success) {
+                  successCount++;
+              } else {
+                  errorCount++;
+                  toast({
+                      title: `导入失败于第 ${line} 行`,
+                      description: result.error,
+                      variant: 'destructive',
+                  });
+                  parser.abort();
+              }
+          } else {
+              errorCount++;
+              toast({
+                  title: `导入失败于第 ${line} 行`,
+                  description: '缺少必要的列，请检查文件是否符合模板要求。',
+                  variant: 'destructive',
+              });
+              parser.abort();
+          }
         } catch(err: any) {
             errorCount++;
             toast({
@@ -266,14 +276,14 @@ export default function WorkOrdersClient({
         }
       },
       complete: () => {
+        setIsSubmitting(false);
         if (errorCount === 0) {
             toast({
-                title: '导入成功',
+                title: '导入完成',
                 description: `${successCount}条工单已成功导入。`,
             });
             startTransition(() => router.refresh());
         }
-        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -464,3 +474,5 @@ export default function WorkOrdersClient({
     </>
   );
 }
+
+    

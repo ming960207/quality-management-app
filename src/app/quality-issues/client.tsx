@@ -182,6 +182,8 @@ export default function QualityIssuesClient({
       return {
         '项目名称': i.projectName,
         '产品ID': i.productId,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
         '类型': i.type,
         '描述': i.description,
         '优先级': i.priority,
@@ -221,51 +223,63 @@ export default function QualityIssuesClient({
         parser.pause();
         line++;
 
-        if (errorCount > 0) {
-            parser.abort();
-            setIsSubmitting(false);
-            return;
-        }
-
-        const item = results.data;
-        
-        if (Object.values(item).every(val => val === '' || val === null)) {
-            parser.resume();
-            return;
-        }
-
         try {
-            if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
-                const result = await addQualityIssue({
-                  projectName: item.projectName,
-                  productId: item.productId,
-                  type: item.type,
-                  description: item.description,
-                  priority: item.priority,
-                  assignedTo: item.assignedTo,
-                  status: item.status || '待处理',
-                });
+          const item = results.data;
 
-                if (result.success) {
-                    successCount++;
-                } else {
-                    errorCount++;
-                    toast({
-                        title: `导入失败于第 ${line} 行`,
-                        description: result.error,
-                        variant: 'destructive',
-                    });
-                    parser.abort();
-                }
-            } else {
-                errorCount++;
-                toast({
-                    title: `导入失败于第 ${line} 行`,
-                    description: '缺少必要的列，请检查文件是否符合模板要求。',
-                    variant: 'destructive',
-                });
-                parser.abort();
-            }
+          if (Object.values(item).every(val => val === '' || val === null)) {
+              parser.resume();
+              return;
+          }
+
+          if (errorCount > 0) {
+              parser.abort();
+              return;
+          }
+
+          const validTypes = ['工程', '生产'];
+          if (!validTypes.includes(item.type)) {
+              item.type = '生产'; 
+          }
+          const validPriorities = ['高', '中', '低'];
+          if (!validPriorities.includes(item.priority)) {
+              item.priority = '中';
+          }
+          const validStatuses = ['待处理', '进行中', '已解决', '已关闭'];
+          if (!validStatuses.includes(item.status)) {
+              item.status = '待处理';
+          }
+
+          if (item.projectName && item.productId && item.type && item.description && item.priority && item.assignedTo) {
+              const result = await addQualityIssue({
+                projectName: item.projectName,
+                productId: item.productId,
+                type: item.type as any,
+                description: item.description,
+                priority: item.priority as any,
+                assignedTo: item.assignedTo,
+                status: item.status as any || '待处理',
+              });
+
+              if (result.success) {
+                  successCount++;
+              } else {
+                  errorCount++;
+                  toast({
+                      title: `导入失败于第 ${line} 行`,
+                      description: result.error,
+                      variant: 'destructive',
+                  });
+                  parser.abort();
+              }
+          } else {
+              errorCount++;
+              toast({
+                  title: `导入失败于第 ${line} 行`,
+                  description: '缺少必要的列，请检查文件是否符合模板要求。',
+                  variant: 'destructive',
+              });
+              parser.abort();
+          }
         } catch(err: any) {
             errorCount++;
             toast({
@@ -279,14 +293,14 @@ export default function QualityIssuesClient({
         }
       },
       complete: () => {
+        setIsSubmitting(false);
         if (errorCount === 0) {
             toast({
-                title: '导入成功',
+                title: '导入完成',
                 description: `${successCount}条质量问题已成功导入。`,
             });
             startTransition(() => router.refresh());
         }
-        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -533,3 +547,5 @@ export default function QualityIssuesClient({
     </>
   );
 }
+
+    

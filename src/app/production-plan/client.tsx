@@ -218,10 +218,13 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
       return {
         '项目名称': plan.projectName,
         '产品ID': plan.productId,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
         '生产周': plan.week,
         '计划数量': plan.plannedQuantity,
         '发货地': plan.shippingDestination,
         '特殊备注': plan.specialNotes,
+        '状态': plan.status,
       }
     });
     exportToCsv(dataToExport, 'production_plans.csv');
@@ -235,6 +238,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
       plannedQuantity: 100,
       shippingDestination: '德国汉堡',
       specialNotes: '需要加急处理',
+      status: '未开始',
     }];
     downloadSampleCsv(sampleData, 'production_plan_sample.csv');
   };
@@ -254,50 +258,55 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
       step: async (results: ParseResult<any>, parser) => {
          parser.pause();
          line++;
-         
-         if (errorCount > 0) {
-              parser.abort();
-              setIsSubmitting(false);
-              return;
-         }
         
-        const item = results.data;
-        
-        if (Object.values(item).every(val => val === '' || val === null)) {
-            parser.resume();
-            return; 
-        }
-
         try {
-            if (item.projectName && item.productId && item.week && item.plannedQuantity) {
-                const result = await addProductionPlan({
-                  projectName: item.projectName,
-                  productId: item.productId,
-                  week: item.week,
-                  plannedQuantity: parseInt(item.plannedQuantity, 10),
-                  shippingDestination: item.shippingDestination || '',
-                  specialNotes: item.specialNotes || '',
-                });
-                if (result.success) {
-                    successCount++;
-                } else {
-                    errorCount++;
-                    toast({
-                        title: `导入失败于第 ${line} 行`,
-                        description: result.error,
-                        variant: 'destructive',
-                    });
-                    parser.abort();
-                }
-            } else {
-              errorCount++;
-              toast({
-                  title: `导入失败于第 ${line} 行`,
-                  description: '缺少必要的列，请检查文件是否符合模板要求。',
-                  variant: 'destructive',
-              });
+          const item = results.data;
+          
+          if (Object.values(item).every(val => val === '' || val === null)) {
+              parser.resume();
+              return; 
+          }
+
+          if (errorCount > 0) {
               parser.abort();
-            }
+              return;
+          }
+
+          const validStatus = ['未开始', '进行中', '已完成'];
+          if (!validStatus.includes(item.status)) {
+              item.status = '未开始';
+          }
+          
+          if (item.projectName && item.productId && item.week && item.plannedQuantity) {
+              const result = await addProductionPlan({
+                projectName: item.projectName,
+                productId: item.productId,
+                week: item.week,
+                plannedQuantity: parseInt(item.plannedQuantity, 10),
+                shippingDestination: item.shippingDestination || '',
+                specialNotes: item.specialNotes || '',
+                status: item.status as any,
+              });
+              if (result.success) {
+                  successCount++;
+              } else {
+                  errorCount++;
+                  toast({
+                      title: `导入失败于第 ${line} 行`,
+                      description: result.error,
+                      variant: 'destructive',
+                  });
+                  parser.abort();
+              }
+          } else {
+            errorCount++;
+            toast({
+                title: `导入失败于第 ${line} 行`,
+                description: '缺少必要的列，请检查文件是否符合模板要求。',
+                variant: 'destructive',
+            });
+            parser.abort();
+          }
         } catch(err: any) {
             errorCount++;
             toast({
@@ -311,14 +320,14 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         }
       },
       complete: () => {
+        setIsSubmitting(false);
         if (errorCount === 0) {
             toast({
-                title: '导入成功',
+                title: '导入完成',
                 description: `${successCount}条计划已成功导入。`,
             });
             startTransition(() => router.refresh());
         }
-        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -518,3 +527,5 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
 }
 
 export default ProductionPlanClient;
+
+    

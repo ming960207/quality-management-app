@@ -188,6 +188,8 @@ export default function SolutionsClient({
       return {
         '项目名称': s.projectName,
         '产品ID': s.productId,
+        '产品名称': product?.name || 'N/A',
+        '产品型号': product?.model || 'N/A',
         '解决方案备注': s.notes,
         '更换配件清单': s.replacementParts,
         '状态': s.status,
@@ -223,49 +225,53 @@ export default function SolutionsClient({
         parser.pause();
         line++;
 
-        if (errorCount > 0) {
-            parser.abort();
-            setIsSubmitting(false);
-            return;
-        }
-
-        const item = results.data;
-        
-        if (Object.values(item).every(val => val === '' || val === null)) {
-            parser.resume();
-            return;
-        }
-
         try {
-            if (item.projectName && item.productId && item.status) {
-                const result = await addSolution({
-                  projectName: item.projectName,
-                  productId: item.productId,
-                  status: item.status,
-                  replacementParts: item.replacementParts || '',
-                  notes: item.notes || '',
-                });
+          const item = results.data;
 
-                if (result.success) {
-                    successCount++;
-                } else {
-                    errorCount++;
-                    toast({
-                        title: `导入失败于第 ${line} 行`,
-                        description: result.error,
-                        variant: 'destructive',
-                    });
-                    parser.abort();
-                }
-            } else {
-                errorCount++;
-                toast({
-                    title: `导入失败于第 ${line} 行`,
-                    description: '缺少必要的列，请检查文件是否符合模板要求。',
-                    variant: 'destructive',
-                });
-                parser.abort();
-            }
+          if (Object.values(item).every(val => val === '' || val === null)) {
+              parser.resume();
+              return;
+          }
+
+          if (errorCount > 0) {
+              parser.abort();
+              return;
+          }
+          
+          const validStatuses = ['分析中', '已关闭', '待定'];
+          if (!validStatuses.includes(item.status)) {
+              item.status = '分析中';
+          }
+
+          if (item.projectName && item.productId && item.status) {
+              const result = await addSolution({
+                projectName: item.projectName,
+                productId: item.productId,
+                status: item.status as any,
+                replacementParts: item.replacementParts || '',
+                notes: item.notes || '',
+              });
+
+              if (result.success) {
+                  successCount++;
+              } else {
+                  errorCount++;
+                  toast({
+                      title: `导入失败于第 ${line} 行`,
+                      description: result.error,
+                      variant: 'destructive',
+                  });
+                  parser.abort();
+              }
+          } else {
+              errorCount++;
+              toast({
+                  title: `导入失败于第 ${line} 行`,
+                  description: '缺少必要的列，请检查文件是否符合模板要求。',
+                  variant: 'destructive',
+              });
+              parser.abort();
+          }
         } catch(err: any) {
             errorCount++;
             toast({
@@ -279,14 +285,14 @@ export default function SolutionsClient({
         }
       },
       complete: () => {
+        setIsSubmitting(false);
         if (errorCount === 0) {
             toast({
-                title: '导入成功',
+                title: '导入完成',
                 description: `${successCount}条解决方案已成功导入。`,
             });
             startTransition(() => router.refresh());
         }
-        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -490,3 +496,5 @@ export default function SolutionsClient({
     </>
   );
 }
+
+    
