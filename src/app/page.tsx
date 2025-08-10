@@ -67,30 +67,39 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function fetchData() {
-      const [
-        issuesData,
-        certsData,
-        ordersData,
-        solutionsData,
-        productsData,
-        plansData,
-        announcementsData,
-      ] = await Promise.all([
-        getQualityIssues(),
-        getCertifications(),
-        getWorkOrders(),
-        getSolutions(),
-        getProducts(),
-        getProductionPlans(),
-        getAnnouncements(),
-      ]);
-      setIssues(issuesData);
-      setCertifications(certsData);
-      setWorkOrders(ordersData);
-      setSolutions(solutionsData);
-      setProducts(productsData);
-      setProductionPlans(plansData);
-      setAnnouncements(announcementsData);
+      try {
+        const [
+          issuesData,
+          certsData,
+          ordersData,
+          solutionsData,
+          productsData,
+          plansData,
+          announcementsData,
+        ] = await Promise.all([
+          getQualityIssues(),
+          getCertifications(),
+          getWorkOrders(),
+          getSolutions(),
+          getProducts(),
+          getProductionPlans(),
+          getAnnouncements(),
+        ]);
+        setIssues(issuesData);
+        setCertifications(certsData);
+        setWorkOrders(ordersData);
+        setSolutions(solutionsData);
+        setProducts(productsData);
+        setProductionPlans(plansData);
+        setAnnouncements(announcementsData);
+      } catch (error) {
+          console.error("Failed to fetch dashboard data:", error);
+          toast({
+            title: "数据加载失败",
+            description: "无法连接到数据库，请检查后台配置。",
+            variant: "destructive",
+          });
+      }
     }
     fetchData();
   }, []);

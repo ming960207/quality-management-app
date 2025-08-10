@@ -70,11 +70,11 @@ export default function RootLayout({
     window.addEventListener('logoChanged', handleStorageChange);
 
     const fetchNotifications = async () => {
-        const fetchedNotifications = await getNotifications();
-        setNotifications(fetchedNotifications);
+        // const fetchedNotifications = await getNotifications();
+        // setNotifications(fetchedNotifications);
         // For now, all fetched notifications are considered "unread" for demo purposes.
         // A real implementation would involve a "read" status in the database.
-        setUnreadCount(fetchedNotifications.length);
+        // setUnreadCount(fetchedNotifications.length);
     };
 
     fetchNotifications();
