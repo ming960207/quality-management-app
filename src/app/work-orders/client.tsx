@@ -29,6 +29,7 @@ import {
   FileDown,
   Upload,
   Download,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -37,6 +38,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -203,6 +211,7 @@ export default function WorkOrdersClient({
     let errorCount = 0;
     let successCount = 0;
     let line = 1;
+    let aborted = false;
 
     Papa.parse(file, {
       header: true,
@@ -211,6 +220,11 @@ export default function WorkOrdersClient({
       step: async (results: ParseResult<any>, parser) => {
         parser.pause();
         line++;
+
+        if (aborted) {
+          parser.abort();
+          return;
+        }
         
         try {
           const item = results.data;
@@ -220,11 +234,6 @@ export default function WorkOrdersClient({
               return;
           }
           
-          if (errorCount > 0) {
-              parser.abort();
-              return;
-          }
-
           const validPriorities = ['高', '中', '低'];
           if (!validPriorities.includes(item.priority)) {
               item.priority = '中';
@@ -248,6 +257,7 @@ export default function WorkOrdersClient({
                   successCount++;
               } else {
                   errorCount++;
+                  aborted = true;
                   toast({
                       title: `导入失败于第 ${line} 行`,
                       description: result.error,
@@ -257,6 +267,7 @@ export default function WorkOrdersClient({
               }
           } else {
               errorCount++;
+              aborted = true;
               toast({
                   title: `导入失败于第 ${line} 行`,
                   description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -266,6 +277,7 @@ export default function WorkOrdersClient({
           }
         } catch(err: any) {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: err.message,
@@ -278,7 +290,7 @@ export default function WorkOrdersClient({
       },
       complete: () => {
         setIsSubmitting(false);
-        if (errorCount === 0) {
+        if (!aborted && errorCount === 0) {
             toast({
                 title: '导入完成',
                 description: `${successCount}条工单已成功导入。`,
@@ -300,6 +312,19 @@ export default function WorkOrdersClient({
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <WorkOrderForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

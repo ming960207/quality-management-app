@@ -30,6 +30,7 @@ import {
   Download,
   FileDown,
   Upload,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,6 +39,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
 import { SolutionForm, type SolutionFormValues } from './form';
@@ -111,17 +119,18 @@ export default function SolutionsClient({
           })
         );
       }
+      
+      const existingAttachments = values.attachments || [];
+      const finalAttachments = [...existingAttachments, ...newAttachments];
 
       const solutionDataForDb = {
         ...values,
-        attachments: [...(values.attachments || []), ...newAttachments],
+        attachments: finalAttachments,
       };
       delete (solutionDataForDb as any).attachmentFiles;
 
-      const attachmentsForAction = selectedSolution ? newAttachments : solutionDataForDb.attachments;
-
       const result = selectedSolution
-        ? await updateSolution(selectedSolution.id, { ...solutionDataForDb, attachments: attachmentsForAction })
+        ? await updateSolution(selectedSolution.id, { ...solutionDataForDb, attachments: newAttachments })
         : await addSolution(solutionDataForDb);
 
       if (result.success) {
@@ -217,6 +226,7 @@ export default function SolutionsClient({
     let errorCount = 0;
     let successCount = 0;
     let line = 1;
+    let aborted = false;
     
     Papa.parse(file, {
       header: true,
@@ -226,16 +236,16 @@ export default function SolutionsClient({
         parser.pause();
         line++;
 
+        if (aborted) {
+          parser.abort();
+          return;
+        }
+        
         try {
           const item = results.data;
 
           if (Object.values(item).every(val => val === '' || val === null)) {
               parser.resume();
-              return;
-          }
-
-          if (errorCount > 0) {
-              parser.abort();
               return;
           }
           
@@ -257,6 +267,7 @@ export default function SolutionsClient({
                   successCount++;
               } else {
                   errorCount++;
+                  aborted = true;
                   toast({
                       title: `导入失败于第 ${line} 行`,
                       description: result.error,
@@ -266,6 +277,7 @@ export default function SolutionsClient({
               }
           } else {
               errorCount++;
+              aborted = true;
               toast({
                   title: `导入失败于第 ${line} 行`,
                   description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -275,6 +287,7 @@ export default function SolutionsClient({
           }
         } catch(err: any) {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: err.message,
@@ -287,7 +300,7 @@ export default function SolutionsClient({
       },
       complete: () => {
         setIsSubmitting(false);
-        if (errorCount === 0) {
+        if (!aborted && errorCount === 0) {
             toast({
                 title: '导入完成',
                 description: `${successCount}条解决方案已成功导入。`,
@@ -309,6 +322,19 @@ export default function SolutionsClient({
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <SolutionForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

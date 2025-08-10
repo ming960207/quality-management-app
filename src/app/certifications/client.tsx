@@ -30,6 +30,7 @@ import {
   Download,
   FileDown,
   Upload,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,6 +39,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
@@ -106,6 +114,9 @@ export default function CertificationsClient({
           })
         );
       }
+      
+      const existingAttachments = values.attachments || [];
+      const finalAttachments = [...existingAttachments, ...newAttachments];
 
       const certDataForDb = {
         ...values,
@@ -114,14 +125,12 @@ export default function CertificationsClient({
           values.expectedCompletionDate,
           'yyyy-MM-dd'
         ),
-        attachments: [...(values.attachments || []), ...newAttachments],
+        attachments: finalAttachments,
       };
       delete (certDataForDb as any).attachmentFiles;
       
-      const attachmentsForAction = selectedCert ? newAttachments : certDataForDb.attachments;
-
       const result = selectedCert
-        ? await updateCertification(selectedCert.id, { ...certDataForDb, attachments: attachmentsForAction })
+        ? await updateCertification(selectedCert.id, { ...certDataForDb, attachments: newAttachments })
         : await addCertification(certDataForDb);
 
       if (result.success) {
@@ -220,6 +229,7 @@ export default function CertificationsClient({
       let errorCount = 0;
       let successCount = 0;
       let line = 1;
+      let aborted = false;
 
       Papa.parse(file, {
           header: true,
@@ -229,17 +239,17 @@ export default function CertificationsClient({
             parser.pause();
             line++;
             
+            if (aborted) {
+              parser.abort();
+              return;
+            }
+
             try {
               const item = results.data;
               
               if (Object.values(item).every(val => val === '' || val === null)) {
                   parser.resume();
                   return;
-              }
-
-              if (errorCount > 0) {
-                parser.abort();
-                return;
               }
 
               const validStatus = ['待提交', '进行中', '已完成'];
@@ -260,6 +270,7 @@ export default function CertificationsClient({
                       successCount++;
                   } else {
                       errorCount++;
+                      aborted = true;
                       toast({
                           title: `导入失败于第 ${line} 行`,
                           description: result.error,
@@ -269,6 +280,7 @@ export default function CertificationsClient({
                   }
                 } else {
                     errorCount++;
+                    aborted = true;
                     toast({
                       title: `导入失败于第 ${line} 行`,
                       description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -278,6 +290,7 @@ export default function CertificationsClient({
                 }
             } catch (err: any) {
                  errorCount++;
+                 aborted = true;
                  toast({
                     title: `导入失败于第 ${line} 行`,
                     description: err.message,
@@ -290,7 +303,7 @@ export default function CertificationsClient({
           },
           complete: () => {
               setIsSubmitting(false);
-              if (errorCount === 0) {
+              if (!aborted && errorCount === 0) {
                  toast({
                     title: '导入完成',
                     description: `${successCount}条认证记录已成功导入。`,
@@ -312,6 +325,19 @@ export default function CertificationsClient({
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <CertificationForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

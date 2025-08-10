@@ -30,6 +30,7 @@ import {
   FileDown,
   Upload,
   Download,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,6 +39,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import type { QualityIssue, Rework } from './actions';
 import type { Product } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
@@ -215,6 +223,7 @@ export default function QualityIssuesClient({
     let errorCount = 0;
     let successCount = 0;
     let line = 1;
+    let aborted = false;
 
     Papa.parse(file, {
       header: true,
@@ -224,16 +233,16 @@ export default function QualityIssuesClient({
         parser.pause();
         line++;
 
+        if (aborted) {
+          parser.abort();
+          return;
+        }
+
         try {
           const item = results.data;
 
           if (Object.values(item).every(val => val === '' || val === null)) {
               parser.resume();
-              return;
-          }
-
-          if (errorCount > 0) {
-              parser.abort();
               return;
           }
 
@@ -265,6 +274,7 @@ export default function QualityIssuesClient({
                   successCount++;
               } else {
                   errorCount++;
+                  aborted = true;
                   toast({
                       title: `导入失败于第 ${line} 行`,
                       description: result.error,
@@ -274,6 +284,7 @@ export default function QualityIssuesClient({
               }
           } else {
               errorCount++;
+              aborted = true;
               toast({
                   title: `导入失败于第 ${line} 行`,
                   description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -283,6 +294,7 @@ export default function QualityIssuesClient({
           }
         } catch(err: any) {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: err.message,
@@ -295,7 +307,7 @@ export default function QualityIssuesClient({
       },
       complete: () => {
         setIsSubmitting(false);
-        if (errorCount === 0) {
+        if (!aborted && errorCount === 0) {
             toast({
                 title: '导入完成',
                 description: `${successCount}条质量问题已成功导入。`,
@@ -420,6 +432,19 @@ export default function QualityIssuesClient({
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <QualityIssueForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

@@ -27,6 +27,7 @@ import {
   Download,
   FileDown,
   Upload,
+  Loader2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,6 +36,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
@@ -103,18 +111,19 @@ export default function ReworkClient({
           })
         );
       }
+      
+      const existingAttachments = values.attachments || [];
+      const finalAttachments = [...existingAttachments, ...newAttachments];
 
       const reworkDataForDb = {
         ...values,
         reworkDate: format(values.reworkDate, 'yyyy-MM-dd'),
-        attachments: [...(values.attachments || []), ...newAttachments],
+        attachments: finalAttachments,
       };
       delete (reworkDataForDb as any).attachmentFiles;
 
-      const attachmentsForAction = selectedRework ? newAttachments : reworkDataForDb.attachments;
-
       const result = selectedRework
-        ? await updateRework(selectedRework.id, { ...reworkDataForDb, attachments: attachmentsForAction })
+        ? await updateRework(selectedRework.id, { ...reworkDataForDb, attachments: newAttachments })
         : await addRework(reworkDataForDb);
 
 
@@ -207,6 +216,7 @@ export default function ReworkClient({
     let errorCount = 0;
     let successCount = 0;
     let line = 1;
+    let aborted = false;
 
     Papa.parse(file, {
       header: true,
@@ -216,9 +226,8 @@ export default function ReworkClient({
          parser.pause();
          line++;
 
-         if (errorCount > 0) {
+         if (aborted) {
             parser.abort();
-            setIsSubmitting(false);
             return;
         }
 
@@ -242,6 +251,7 @@ export default function ReworkClient({
                     successCount++;
                 } else {
                     errorCount++;
+                    aborted = true;
                     toast({
                         title: `导入失败于第 ${line} 行`,
                         description: result.error,
@@ -251,6 +261,7 @@ export default function ReworkClient({
                 }
             } else {
                 errorCount++;
+                aborted = true;
                 toast({
                     title: `导入失败于第 ${line} 行`,
                     description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -260,6 +271,7 @@ export default function ReworkClient({
             }
         } catch(err: any) {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: err.message,
@@ -271,14 +283,14 @@ export default function ReworkClient({
         }
       },
       complete: () => {
-        if (errorCount === 0) {
+        setIsSubmitting(false);
+        if (!aborted && errorCount === 0) {
             toast({
                 title: '导入成功',
                 description: `${successCount}条返修记录已成功导入。`,
             });
             startTransition(() => router.refresh());
         }
-        setIsSubmitting(false);
       },
       error: (error: any) => {
         setIsSubmitting(false);
@@ -294,6 +306,19 @@ export default function ReworkClient({
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <ReworkForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

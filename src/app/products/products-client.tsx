@@ -27,7 +27,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download, FileDown, Upload } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download, FileDown, Upload, Loader2 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
@@ -97,7 +104,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 );
             }
             
-            // For updates, we combine existing attachments with new ones
             const existingAttachments = values.attachments || [];
             const finalAttachments = [...existingAttachments, ...newAttachments];
 
@@ -111,11 +117,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             delete (productData as any).attachmentFiles;
 
             const result = selectedProduct
-                ? await updateProduct(selectedProduct.id, {
-                    ...productData,
-                    // Pass only new attachments to backend to avoid re-adding
-                    attachments: newAttachments
-                  })
+                ? await updateProduct(selectedProduct.id, { ...productData, attachments: newAttachments })
                 : await addProduct(productData);
 
             if (result.success) {
@@ -202,6 +204,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         let errorCount = 0;
         let successCount = 0;
         let line = 1;
+        let aborted = false;
 
         Papa.parse(file, {
             header: true,
@@ -211,17 +214,17 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                  parser.pause();
                  line++;
 
+                 if (aborted) {
+                    parser.abort();
+                    return;
+                 }
+
                 try {
                   const item = results.data;
                   
                   if (Object.values(item).every(val => val === '' || val === null)) {
                       parser.resume();
                       return;
-                  }
-
-                  if (errorCount > 0) {
-                    parser.abort();
-                    return;
                   }
 
                   const validCategories = ["自研", "OEM", "开发中"];
@@ -242,6 +245,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                           successCount++;
                       } else {
                           errorCount++;
+                          aborted = true;
                           toast({
                               title: `导入失败于第 ${line} 行`,
                               description: result.error,
@@ -251,6 +255,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                       }
                   } else {
                     errorCount++;
+                    aborted = true;
                     toast({
                       title: `导入失败于第 ${line} 行`,
                       description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -260,6 +265,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                   }
                 } catch(err: any) {
                     errorCount++;
+                    aborted = true;
                     toast({
                         title: `导入失败于第 ${line} 行`,
                         description: err.message,
@@ -272,7 +278,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             },
             complete: () => {
                 setIsSubmitting(false);
-                if (errorCount === 0) {
+                if (!aborted && errorCount === 0) {
                      toast({
                         title: '导入完成',
                         description: `${successCount}个产品已成功导入。`,
@@ -295,6 +301,19 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <ProductForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}

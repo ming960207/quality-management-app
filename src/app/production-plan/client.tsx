@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2, FileDown } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2, FileDown, Loader2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,13 @@ import {
 } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -251,6 +258,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
     let errorCount = 0;
     let successCount = 0;
     let line = 1;
+    let aborted = false;
 
     Papa.parse(file, {
       header: true,
@@ -260,17 +268,17 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
          parser.pause();
          line++;
         
+         if (aborted) {
+            parser.abort();
+            return;
+         }
+
         try {
           const item = results.data;
           
           if (Object.values(item).every(val => val === '' || val === null)) {
               parser.resume();
               return; 
-          }
-
-          if (errorCount > 0) {
-              parser.abort();
-              return;
           }
 
           const validStatus = ['未开始', '进行中', '已完成'];
@@ -292,6 +300,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
                   successCount++;
               } else {
                   errorCount++;
+                  aborted = true;
                   toast({
                       title: `导入失败于第 ${line} 行`,
                       description: result.error,
@@ -301,6 +310,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
               }
           } else {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: '缺少必要的列，请检查文件是否符合模板要求。',
@@ -310,6 +320,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
           }
         } catch(err: any) {
             errorCount++;
+            aborted = true;
             toast({
                 title: `导入失败于第 ${line} 行`,
                 description: err.message,
@@ -322,7 +333,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
       },
       complete: () => {
         setIsSubmitting(false);
-        if (errorCount === 0) {
+        if (!aborted && errorCount === 0) {
             toast({
                 title: '导入完成',
                 description: `${successCount}条计划已成功导入。`,
@@ -346,6 +357,19 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
 
   return (
     <>
+      <Dialog open={isSubmitting && !isFormOpen && !isDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>正在导入数据...</DialogTitle>
+            <DialogDescription>
+              请稍候，我们正在处理您的文件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
       <ProductionPlanForm
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
