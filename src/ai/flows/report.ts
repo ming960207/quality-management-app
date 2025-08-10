@@ -17,6 +17,7 @@ import {
 } from '@/app/certifications/actions';
 import { getSolutions, type Solution } from '@/app/solutions/actions';
 import { getProducts, type Product } from '@/app/products/actions';
+import { getDocuments, type Document } from '@/app/documents/actions';
 import {
   startOfWeek,
   endOfWeek,
@@ -179,5 +180,75 @@ ${formattedData}
     });
 
     return llmResponse.text;
+  }
+);
+
+
+const ConversationInputSchema = z.object({
+  query: z.string(),
+});
+
+function formatDocumentsForPrompt(documents: Document[]): string {
+  if (documents.length === 0) return '无相关文档可供参考。';
+  return documents
+    .map(doc => `### 文档: ${doc.name} (类型: ${doc.type})\n链接: ${doc.url}\n创建于: ${doc.createdAt}\n---`)
+    .join('\n\n');
+}
+
+export const conversationFlow = ai.defineFlow(
+  {
+    name: 'conversationFlow',
+    inputSchema: ConversationInputSchema,
+    outputSchema: z.any(),
+  },
+  async ({ query }) => {
+    const [
+      documents,
+      qualityIssues,
+      productionPlans,
+      certifications,
+      solutions,
+      products,
+    ] = await Promise.all([
+      getDocuments(),
+      getQualityIssues(),
+      getProductionPlans(),
+      getCertifications(),
+      getSolutions(),
+      getProducts(),
+    ]);
+
+    const formattedDocuments = formatDocumentsForPrompt(documents);
+    
+    // A simplified summary of other data for context
+    const otherDataContext = `
+      - 当前有 ${qualityIssues.length} 个质量问题记录。
+      - 当前有 ${productionPlans.length} 个生产计划。
+      - 当前有 ${certifications.length} 个认证记录。
+      - 当前有 ${solutions.length} 个解决方案。
+      - 当前管理着 ${products.length} 种产品。
+    `;
+
+    const { stream } = await ai.generate({
+      prompt: `你是一个专业的质量管理AI助手。请根据用户的问题，并主要参考以下提供的上下文信息来回答。上下文信息包括文档中心的文档摘要以及其他业务数据的概览。请以流畅、对话式的风格回答。
+
+      **用户问题:**
+      ${query}
+      
+      ---
+      **上下文 - 文档中心:**
+      ${formattedDocuments}
+      
+      ---
+      **上下文 - 业务数据概览:**
+      ${otherDataContext}
+      ---
+      
+      请开始回答：
+      `,
+      stream: true,
+    });
+
+    return { stream };
   }
 );
