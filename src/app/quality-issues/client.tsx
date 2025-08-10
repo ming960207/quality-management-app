@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -31,6 +31,8 @@ import {
   Upload,
   Download,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -46,6 +48,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { QualityIssue, Rework } from './actions';
 import type { Product } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
@@ -82,6 +91,10 @@ export default function QualityIssuesClient({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [activeTab, setActiveTab] = useState('engineering');
 
   const { toast } = useToast();
   const router = useRouter();
@@ -162,14 +175,11 @@ export default function QualityIssuesClient({
     }
   };
 
-  const filterAndSearch = (
-    type: '工程' | '生产',
-    query: string
-  ): QualityIssue[] => {
-    const lowerCaseQuery = query.toLowerCase();
+  const filteredIssues = useMemo(() => {
+    const lowerCaseQuery = searchQuery.toLowerCase();
     return issues.filter((issue) => {
       const product = products.find((p) => p.id === issue.productId);
-      const matchesType = issue.type === type;
+      const matchesType = issue.type === activeTab;
       const matchesSearch =
         query === '' ||
         issue.projectName.toLowerCase().includes(lowerCaseQuery) ||
@@ -178,13 +188,21 @@ export default function QualityIssuesClient({
         (product && product.model.toLowerCase().includes(lowerCaseQuery));
       return matchesType && matchesSearch;
     });
-  };
+  }, [issues, products, searchQuery, activeTab]);
 
-  const engineeringIssues = filterAndSearch('工程', searchQuery);
-  const productionIssues = filterAndSearch('生产', searchQuery);
+  const paginatedIssues = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredIssues.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredIssues, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredIssues.length / itemsPerPage), [filteredIssues, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, activeTab, itemsPerPage]);
   
   const handleExport = (type: 'engineering' | 'production') => {
-    const data = type === 'engineering' ? engineeringIssues : productionIssues;
+    const data = type === 'engineering' ? filteredIssues : filteredIssues;
     const dataToExport = data.map(i => {
       const product = products.find(p => p.id === i.productId);
       return {
@@ -328,106 +346,146 @@ export default function QualityIssuesClient({
   };
 
   const renderTable = (issuesToRender: QualityIssue[]) => (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>项目名称</TableHead>
-            <TableHead>产品/型号</TableHead>
-            <TableHead>描述</TableHead>
-            <TableHead>优先级</TableHead>
-            <TableHead>负责人</TableHead>
-            <TableHead>状态</TableHead>
-            <TableHead>创建日期</TableHead>
-            <TableHead>
-              <span className="sr-only">操作</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {issuesToRender.map((issue) => {
-            const product = products.find((p) => p.id === issue.productId);
-            return (
-              <TableRow key={issue.id}>
-                <TableCell className="font-medium">{issue.projectName}</TableCell>
-                <TableCell>
-                  <div>{product?.name}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {product?.model}
-                  </div>
-                </TableCell>
-                <TableCell className="max-w-xs truncate">
-                  {issue.description}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      issue.priority === '高'
-                        ? 'destructive'
-                        : issue.priority === '中'
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                  >
-                    {issue.priority}
-                  </Badge>
-                </TableCell>
-                <TableCell>{issue.assignedTo}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      issue.status === '已解决' || issue.status === '已关闭'
-                        ? 'default'
-                        : issue.status === '进行中'
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                    className={
-                      issue.status === '已解决' || issue.status === '已关闭'
-                        ? 'bg-green-600'
-                        : ''
-                    }
-                  >
-                    {issue.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {format(new Date(issue.createdDate), 'yyyy-MM-dd')}
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        aria-haspopup="true"
-                        size="icon"
-                        variant="ghost"
-                        disabled={isPending}
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">切换菜单</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleOpenForm(issue)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        编辑
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => handleOpenDeleteDialog(issue)}
-                        className="text-destructive focus:text-destructive"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        删除
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>项目名称</TableHead>
+              <TableHead>产品/型号</TableHead>
+              <TableHead>描述</TableHead>
+              <TableHead>优先级</TableHead>
+              <TableHead>负责人</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>创建日期</TableHead>
+              <TableHead>
+                <span className="sr-only">操作</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {issuesToRender.map((issue) => {
+              const product = products.find((p) => p.id === issue.productId);
+              return (
+                <TableRow key={issue.id}>
+                  <TableCell className="font-medium">{issue.projectName}</TableCell>
+                  <TableCell>
+                    <div>{product?.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {product?.model}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-xs truncate">
+                    {issue.description}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        issue.priority === '高'
+                          ? 'destructive'
+                          : issue.priority === '中'
+                          ? 'secondary'
+                          : 'outline'
+                      }
+                    >
+                      {issue.priority}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{issue.assignedTo}</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        issue.status === '已解决' || issue.status === '已关闭'
+                          ? 'default'
+                          : issue.status === '进行中'
+                          ? 'secondary'
+                          : 'outline'
+                      }
+                      className={
+                        issue.status === '已解决' || issue.status === '已关闭'
+                          ? 'bg-green-600'
+                          : ''
+                      }
+                    >
+                      {issue.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {format(new Date(issue.createdDate), 'yyyy-MM-dd')}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          aria-haspopup="true"
+                          size="icon"
+                          variant="ghost"
+                          disabled={isPending}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">切换菜单</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleOpenForm(issue)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          编辑
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleOpenDeleteDialog(issue)}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          删除
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex items-center justify-between pt-4">
+        <div className="text-sm text-muted-foreground">
+          第 {currentPage} 页，共 {totalPages} 页
+        </div>
+        <div className="flex items-center gap-2">
+            <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => setItemsPerPage(Number(value))}
+                >
+                <SelectTrigger className="w-28">
+                    <SelectValue placeholder="每页显示" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="10">每页10条</SelectItem>
+                    <SelectItem value="20">每页20条</SelectItem>
+                    <SelectItem value="50">每页50条</SelectItem>
+                </SelectContent>
+            </Select>
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+            >
+                <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
+                disabled={currentPage === totalPages}
+            >
+                <ChevronRight className="h-4 w-4" />
+            </Button>
+        </div>
+      </div>
+    </>
   );
 
   return (
@@ -493,7 +551,7 @@ export default function QualityIssuesClient({
           </CardHeader>
         </Card>
 
-        <Tabs defaultValue="engineering">
+        <Tabs defaultValue="engineering" value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
             <TabsTrigger value="engineering">工程质量台账</TabsTrigger>
             <TabsTrigger value="production">生产质量台账</TabsTrigger>
@@ -528,7 +586,7 @@ export default function QualityIssuesClient({
                 </div>
               </CardHeader>
               <CardContent>
-                {renderTable(engineeringIssues)}
+                {renderTable(paginatedIssues)}
               </CardContent>
             </Card>
           </TabsContent>
@@ -561,7 +619,7 @@ export default function QualityIssuesClient({
                 </div>
               </CardHeader>
               <CardContent>
-                {renderTable(productionIssues)}
+                {renderTable(paginatedIssues)}
               </CardContent>
             </Card>
           </TabsContent>

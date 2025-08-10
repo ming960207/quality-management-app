@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import {
   Card,
   CardContent,
@@ -21,9 +21,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { MoreHorizontal, PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,6 +67,13 @@ export default function SettingsPage() {
   
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [announcementToDelete, setAnnouncementToDelete] = useState<Announcement | null>(null);
+
+  const [announcementsCurrentPage, setAnnouncementsCurrentPage] = useState(1);
+  const [announcementsItemsPerPage, setAnnouncementsItemsPerPage] = useState(10);
+  const [usersCurrentPage, setUsersCurrentPage] = useState(1);
+  const [usersItemsPerPage, setUsersItemsPerPage] = useState(10);
+  const [notificationsCurrentPage, setNotificationsCurrentPage] = useState(1);
+  const [notificationsItemsPerPage, setNotificationsItemsPerPage] = useState(10);
 
 
   const fetchAnnouncements = async () => {
@@ -154,6 +168,24 @@ export default function SettingsPage() {
       setAnnouncementToDelete(null);
     }
   };
+
+  const paginatedAnnouncements = useMemo(() => {
+    const startIndex = (announcementsCurrentPage - 1) * announcementsItemsPerPage;
+    return announcements.slice(startIndex, startIndex + announcementsItemsPerPage);
+  }, [announcements, announcementsCurrentPage, announcementsItemsPerPage]);
+  const totalAnnouncementsPages = useMemo(() => Math.ceil(announcements.length / announcementsItemsPerPage), [announcements, announcementsItemsPerPage]);
+
+  const paginatedUsers = useMemo(() => {
+    const startIndex = (usersCurrentPage - 1) * usersItemsPerPage;
+    return users.slice(startIndex, startIndex + usersItemsPerPage);
+  }, [users, usersCurrentPage, usersItemsPerPage]);
+  const totalUsersPages = useMemo(() => Math.ceil(users.length / usersItemsPerPage), [users, usersItemsPerPage]);
+  
+  const paginatedNotifications = useMemo(() => {
+    const startIndex = (notificationsCurrentPage - 1) * notificationsItemsPerPage;
+    return notifications.slice(startIndex, startIndex + notificationsItemsPerPage);
+  }, [notifications, notificationsCurrentPage, notificationsItemsPerPage]);
+  const totalNotificationsPages = useMemo(() => Math.ceil(notifications.length / notificationsItemsPerPage), [notifications, notificationsItemsPerPage]);
 
 
   return (
@@ -316,7 +348,7 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {announcements.map((announcement) => (
+                  {paginatedAnnouncements.map((announcement) => (
                     <TableRow key={announcement.id}>
                       <TableCell className="font-medium">{announcement.title}</TableCell>
                       <TableCell className="max-w-sm truncate">{announcement.content}</TableCell>
@@ -344,6 +376,44 @@ export default function SettingsPage() {
                   ))}
                 </TableBody>
               </Table>
+              <div className="flex items-center justify-between pt-4">
+                <div className="text-sm text-muted-foreground">
+                  第 {announcementsCurrentPage} 页，共 {totalAnnouncementsPages} 页
+                </div>
+                <div className="flex items-center gap-2">
+                    <Select
+                        value={announcementsItemsPerPage.toString()}
+                        onValueChange={(value) => setAnnouncementsItemsPerPage(Number(value))}
+                        >
+                        <SelectTrigger className="w-28">
+                            <SelectValue placeholder="每页显示" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="10">每页10条</SelectItem>
+                            <SelectItem value="20">每页20条</SelectItem>
+                            <SelectItem value="50">每页50条</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setAnnouncementsCurrentPage((prev) => Math.max(prev - 1, 1))}
+                        disabled={announcementsCurrentPage === 1}
+                    >
+                        <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                        setAnnouncementsCurrentPage((prev) => Math.min(prev + 1, totalAnnouncementsPages))
+                        }
+                        disabled={announcementsCurrentPage === totalAnnouncementsPages}
+                    >
+                        <ChevronRight className="h-4 w-4" />
+                    </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -376,7 +446,7 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((user) => (
+                  {paginatedUsers.map((user) => (
                     <TableRow key={user.id}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-3">
@@ -414,6 +484,44 @@ export default function SettingsPage() {
                   ))}
                 </TableBody>
               </Table>
+              <div className="flex items-center justify-between pt-4">
+                <div className="text-sm text-muted-foreground">
+                  第 {usersCurrentPage} 页，共 {totalUsersPages} 页
+                </div>
+                <div className="flex items-center gap-2">
+                    <Select
+                        value={usersItemsPerPage.toString()}
+                        onValueChange={(value) => setUsersItemsPerPage(Number(value))}
+                        >
+                        <SelectTrigger className="w-28">
+                            <SelectValue placeholder="每页显示" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="10">每页10条</SelectItem>
+                            <SelectItem value="20">每页20条</SelectItem>
+                            <SelectItem value="50">每页50条</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setUsersCurrentPage((prev) => Math.max(prev - 1, 1))}
+                        disabled={usersCurrentPage === 1}
+                    >
+                        <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                        setUsersCurrentPage((prev) => Math.min(prev + 1, totalUsersPages))
+                        }
+                        disabled={usersCurrentPage === totalUsersPages}
+                    >
+                        <ChevronRight className="h-4 w-4" />
+                    </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -445,7 +553,7 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 <h3 className="font-medium">通知历史</h3>
                   <div className="space-y-2">
-                    {notifications.map((notification) => (
+                    {paginatedNotifications.map((notification) => (
                       <Link key={notification.id} href={notification.href} className="block rounded-lg border p-3 hover:bg-muted/50">
                           <div className="flex items-start gap-3">
                           <div className={`mt-1 h-2 w-2 rounded-full ${notification.read ? 'bg-transparent' : 'bg-primary'}`} />
@@ -456,6 +564,44 @@ export default function SettingsPage() {
                           </div>
                       </Link>
                     ))}
+                  </div>
+                  <div className="flex items-center justify-between pt-4">
+                    <div className="text-sm text-muted-foreground">
+                      第 {notificationsCurrentPage} 页，共 {totalNotificationsPages} 页
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Select
+                            value={notificationsItemsPerPage.toString()}
+                            onValueChange={(value) => setNotificationsItemsPerPage(Number(value))}
+                            >
+                            <SelectTrigger className="w-28">
+                                <SelectValue placeholder="每页显示" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">每页10条</SelectItem>
+                                <SelectItem value="20">每页20条</SelectItem>
+                                <SelectItem value="50">每页50条</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setNotificationsCurrentPage((prev) => Math.max(prev - 1, 1))}
+                            disabled={notificationsCurrentPage === 1}
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() =>
+                            setNotificationsCurrentPage((prev) => Math.min(prev + 1, totalNotificationsPages))
+                            }
+                            disabled={notificationsCurrentPage === totalNotificationsPages}
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
+                    </div>
                   </div>
               </div>
             </CardContent>

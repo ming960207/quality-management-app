@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -28,6 +28,8 @@ import {
   FileDown,
   Upload,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -43,6 +45,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
@@ -77,6 +86,9 @@ export default function ReworkClient({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -175,7 +187,7 @@ export default function ReworkClient({
     }
   };
 
-  const filteredReworks = reworks.filter((rework) => {
+  const filteredReworks = useMemo(() => reworks.filter((rework) => {
     const product = products.find((p) => p.id === rework.productId);
     const lowerCaseQuery = searchQuery.toLowerCase();
     return (
@@ -183,7 +195,18 @@ export default function ReworkClient({
       rework.projectName.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  });
+  }), [reworks, products, searchQuery]);
+
+  const paginatedReworks = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredReworks.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredReworks, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredReworks.length / itemsPerPage), [filteredReworks, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, itemsPerPage]);
   
   const handleExport = () => {
     const dataToExport = filteredReworks.map(r => {
@@ -381,7 +404,7 @@ export default function ReworkClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredReworks.map((rework) => {
+                {paginatedReworks.map((rework) => {
                   const product = products.find((p) => p.id === rework.productId);
                   return (
                     <TableRow key={rework.id}>
@@ -446,6 +469,44 @@ export default function ReworkClient({
                 })}
               </TableBody>
             </Table>
+          </div>
+          <div className="flex items-center justify-between pt-4">
+            <div className="text-sm text-muted-foreground">
+              第 {currentPage} 页，共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-2">
+                 <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => setItemsPerPage(Number(value))}
+                    >
+                    <SelectTrigger className="w-28">
+                        <SelectValue placeholder="每页显示" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">每页10条</SelectItem>
+                        <SelectItem value="20">每页20条</SelectItem>
+                        <SelectItem value="50">每页50条</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

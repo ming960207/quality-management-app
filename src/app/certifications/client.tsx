@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -31,6 +31,8 @@ import {
   FileDown,
   Upload,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -46,6 +48,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
@@ -80,6 +89,9 @@ export default function CertificationsClient({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -181,7 +193,7 @@ export default function CertificationsClient({
     }
   };
 
-  const filteredCerts = certifications.filter((cert) => {
+  const filteredCerts = useMemo(() => certifications.filter((cert) => {
     const product = products.find((p) => p.id === cert.productId);
     const lowerCaseQuery = searchQuery.toLowerCase();
     return (
@@ -190,7 +202,18 @@ export default function CertificationsClient({
       cert.issuingBody.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  });
+  }), [certifications, products, searchQuery]);
+
+  const paginatedCerts = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredCerts.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredCerts, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredCerts.length / itemsPerPage), [filteredCerts, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, itemsPerPage]);
   
   const handleExport = () => {
     const dataToExport = filteredCerts.map(cert => {
@@ -419,7 +442,7 @@ export default function CertificationsClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredCerts.map((cert) => {
+                {paginatedCerts.map((cert) => {
                   const product = products.find((p) => p.id === cert.productId);
                   return (
                     <TableRow key={cert.id}>
@@ -499,6 +522,44 @@ export default function CertificationsClient({
                 })}
               </TableBody>
             </Table>
+          </div>
+          <div className="flex items-center justify-between pt-4">
+            <div className="text-sm text-muted-foreground">
+              第 {currentPage} 页，共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-2">
+                 <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => setItemsPerPage(Number(value))}
+                    >
+                    <SelectTrigger className="w-28">
+                        <SelectValue placeholder="每页显示" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">每页10条</SelectItem>
+                        <SelectItem value="20">每页20条</SelectItem>
+                        <SelectItem value="50">每页50条</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

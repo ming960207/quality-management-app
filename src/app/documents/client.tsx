@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Table,
@@ -27,6 +27,8 @@ import {
   Trash2,
   FileDown,
   Upload,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -37,6 +39,13 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
@@ -54,11 +63,15 @@ export default function DocumentsClient({
 }: DocumentsClientProps) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('all');
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const router = useRouter();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
     setDocuments(initialDocuments);
@@ -114,18 +127,32 @@ export default function DocumentsClient({
     }
   };
 
-  const filterDocuments = (docs: Document[], query: string) => {
+  const filterDocuments = (docs: Document[], query: string, tab: string) => {
     const lowerCaseQuery = query.toLowerCase();
     return docs.filter(
       (doc) =>
-        query === '' ||
+        (tab === 'all' || doc.type === tab) &&
+        (query === '' ||
         doc.name.toLowerCase().includes(lowerCaseQuery) ||
-        doc.type.toLowerCase().includes(lowerCaseQuery)
+        doc.type.toLowerCase().includes(lowerCaseQuery))
     );
   };
   
+  const filteredDocs = useMemo(() => filterDocuments(documents, searchQuery, activeTab), [documents, searchQuery, activeTab]);
+
+  const paginatedDocs = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredDocs.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredDocs, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredDocs.length / itemsPerPage), [filteredDocs, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, activeTab, itemsPerPage]);
+
   const handleExport = () => {
-    const dataToExport = filterDocuments(documents, searchQuery).map(doc => ({
+    const dataToExport = filteredDocs.map(doc => ({
       '名称': doc.name,
       '类型': doc.type,
       'URL': doc.url,
@@ -137,59 +164,99 @@ export default function DocumentsClient({
   const allDocumentTypes = [...new Set(documents.map((d) => d.type))];
 
   const renderTable = (docs: Document[]) => (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>名称</TableHead>
-            <TableHead>类型</TableHead>
-            <TableHead>上传日期</TableHead>
-            <TableHead>
-              <span className="sr-only">操作</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {docs.map((doc) => (
-            <TableRow key={doc.id}>
-              <TableCell className="font-medium">
-                <div className="flex items-center gap-2">
-                  <FileIcon className="h-4 w-4 text-muted-foreground" />
-                  <span>{doc.name}</span>
-                </div>
-              </TableCell>
-              <TableCell>{doc.type}</TableCell>
-              <TableCell>{format(new Date(doc.createdAt), 'yyyy-MM-dd')}</TableCell>
-              <TableCell>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button aria-haspopup="true" size="icon" variant="ghost">
-                      <MoreHorizontal className="h-4 w-4" />
-                      <span className="sr-only">切换菜单</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                      <a href={doc.url} target="_blank" rel="noopener noreferrer">
-                        <Download className="mr-2 h-4 w-4" />
-                        下载
-                      </a>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleOpenDeleteDialog(doc)}
-                      className="text-destructive focus:text-destructive"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      删除
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
+    <>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>名称</TableHead>
+              <TableHead>类型</TableHead>
+              <TableHead>上传日期</TableHead>
+              <TableHead>
+                <span className="sr-only">操作</span>
+              </TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+          </TableHeader>
+          <TableBody>
+            {docs.map((doc) => (
+              <TableRow key={doc.id}>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-2">
+                    <FileIcon className="h-4 w-4 text-muted-foreground" />
+                    <span>{doc.name}</span>
+                  </div>
+                </TableCell>
+                <TableCell>{doc.type}</TableCell>
+                <TableCell>{format(new Date(doc.createdAt), 'yyyy-MM-dd')}</TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button aria-haspopup="true" size="icon" variant="ghost">
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">切换菜单</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <a href={doc.url} target="_blank" rel="noopener noreferrer">
+                          <Download className="mr-2 h-4 w-4" />
+                          下载
+                        </a>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => handleOpenDeleteDialog(doc)}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        删除
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex items-center justify-between pt-4">
+        <div className="text-sm text-muted-foreground">
+          第 {currentPage} 页，共 {totalPages} 页
+        </div>
+        <div className="flex items-center gap-2">
+            <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => setItemsPerPage(Number(value))}
+                >
+                <SelectTrigger className="w-28">
+                    <SelectValue placeholder="每页显示" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="10">每页10条</SelectItem>
+                    <SelectItem value="20">每页20条</SelectItem>
+                    <SelectItem value="50">每页50条</SelectItem>
+                </SelectContent>
+            </Select>
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+            >
+                <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
+                disabled={currentPage === totalPages}
+            >
+                <ChevronRight className="h-4 w-4" />
+            </Button>
+        </div>
+      </div>
+    </>
   );
 
   return (
@@ -241,7 +308,7 @@ export default function DocumentsClient({
             </div>
           </CardHeader>
         </Card>
-        <Tabs defaultValue="all">
+        <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
             <TabsTrigger value="all">所有文档</TabsTrigger>
             {allDocumentTypes.map((type) => (
@@ -250,27 +317,13 @@ export default function DocumentsClient({
               </TabsTrigger>
             ))}
           </TabsList>
-          <TabsContent value="all">
+          <TabsContent value={activeTab} className="mt-0">
             <Card>
               <CardContent className="pt-6">
-                {renderTable(filterDocuments(documents, searchQuery))}
+                {renderTable(paginatedDocs)}
               </CardContent>
             </Card>
           </TabsContent>
-          {allDocumentTypes.map((type) => (
-            <TabsContent key={type} value={type}>
-              <Card>
-                <CardContent className="pt-6">
-                  {renderTable(
-                    filterDocuments(
-                      documents.filter((d) => d.type === type),
-                      searchQuery
-                    )
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          ))}
         </Tabs>
       </div>
     </>

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2, FileDown, Loader2 } from 'lucide-react';
+import { MoreHorizontal, CheckCircle, Download, Upload, PlusCircle, Search, Calendar, Edit, Trash2, FileDown, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,7 +68,6 @@ function getCurrentWeekId() {
 function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanClientProps) {
   const [plans, setPlans] = useState<ProductionPlan[]>(initialPlans);
   const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [filteredPlans, setFilteredPlans] = useState<ProductionPlan[]>([]);
   const [timeFilter, setTimeFilter] = useState<string>(getCurrentWeekId());
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -78,6 +77,9 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -91,7 +93,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
   }, [initialProducts]);
 
 
-  useEffect(() => {
+  const filteredPlans = useMemo(() => {
     let newFilteredPlans = plans;
 
     if (timeFilter !== 'all') {
@@ -107,8 +109,19 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         });
     }
 
-    setFilteredPlans(newFilteredPlans);
+    return newFilteredPlans;
   }, [timeFilter, plans, searchQuery, products]);
+
+  const paginatedPlans = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredPlans.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredPlans, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredPlans.length / itemsPerPage), [filteredPlans, itemsPerPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, timeFilter, itemsPerPage]);
 
   const handleOpenForm = (plan: ProductionPlan | null = null) => {
     setSelectedPlan(plan);
@@ -468,7 +481,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredPlans.map((plan) => {
+                {paginatedPlans.map((plan) => {
                   const product = products.find(p => p.id === plan.productId);
                   return (
                     <TableRow key={plan.id}>
@@ -544,6 +557,44 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
                 })}
               </TableBody>
             </Table>
+          </div>
+          <div className="flex items-center justify-between pt-4">
+            <div className="text-sm text-muted-foreground">
+              第 {currentPage} 页，共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-2">
+                 <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => setItemsPerPage(Number(value))}
+                    >
+                    <SelectTrigger className="w-28">
+                        <SelectValue placeholder="每页显示" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">每页10条</SelectItem>
+                        <SelectItem value="20">每页20条</SelectItem>
+                        <SelectItem value="50">每页50条</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

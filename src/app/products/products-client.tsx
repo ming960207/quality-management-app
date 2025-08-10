@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download, FileDown, Upload, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Link2, Edit, Trash2, Download, FileDown, Upload, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +35,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
 import { ProductForm, type ProductFormValues } from './product-form';
@@ -52,7 +59,6 @@ interface ProductsClientProps {
 
 export default function ProductsClient({ initialProducts }: ProductsClientProps) {
     const [products, setProducts] = useState<Product[]>(initialProducts);
-    const [filteredProducts, setFilteredProducts] = useState<Product[]>(initialProducts);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -62,19 +68,32 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
 
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
+
     useEffect(() => {
         setProducts(initialProducts);
     }, [initialProducts]);
     
-    useEffect(() => {
+    const filteredProducts = useMemo(() => {
         const lowerCaseQuery = searchQuery.toLowerCase();
-        const newFilteredProducts = initialProducts.filter(product => {
+        return initialProducts.filter(product => {
             return product.name.toLowerCase().includes(lowerCaseQuery) ||
                    product.model.toLowerCase().includes(lowerCaseQuery) ||
                    product.code.toLowerCase().includes(lowerCaseQuery);
         });
-        setFilteredProducts(newFilteredProducts);
     }, [searchQuery, initialProducts]);
+
+    const paginatedProducts = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredProducts.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredProducts, currentPage, itemsPerPage]);
+
+    const totalPages = useMemo(() => Math.ceil(filteredProducts.length / itemsPerPage), [filteredProducts, itemsPerPage]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [searchQuery, itemsPerPage]);
 
     const handleOpenForm = (product: Product | null = null) => {
         setSelectedProduct(product);
@@ -395,9 +414,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProducts.map((product, index) => (
+                {paginatedProducts.map((product, index) => (
                   <TableRow key={product.id}>
-                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>{(currentPage - 1) * itemsPerPage + index + 1}</TableCell>
                     <TableCell>
                       <div className="font-medium">{product.name}</div>
                       <div className="text-sm text-muted-foreground">{product.model}</div>
@@ -451,6 +470,44 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 ))}
               </TableBody>
             </Table>
+          </div>
+          <div className="flex items-center justify-between pt-4">
+            <div className="text-sm text-muted-foreground">
+              第 {currentPage} 页，共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-2">
+                 <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => setItemsPerPage(Number(value))}
+                    >
+                    <SelectTrigger className="w-28">
+                        <SelectValue placeholder="每页显示" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">每页10条</SelectItem>
+                        <SelectItem value="20">每页20条</SelectItem>
+                        <SelectItem value="50">每页50条</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
