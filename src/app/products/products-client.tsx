@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useTransition, useMemo } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
@@ -241,7 +241,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                       return;
                   }
 
-                  const validCategories = ["自研", "OEM", "开发中"];
+                  const validCategories = ["自研", "OEM", "开发中", "组件"];
                   if (!validCategories.includes(item.category)) {
                       item.category = '自研'; // Default to '自研' if invalid
                   }
