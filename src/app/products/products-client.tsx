@@ -196,7 +196,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
         let errorCount = 0;
         let successCount = 0;
         let line = 1;
-        let aborted = false;
 
         Papa.parse(file, {
             header: true,
@@ -205,11 +204,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             step: async (results: ParseResult<any>, parser) => {
                  parser.pause();
                  line++;
-                
-                if (aborted) {
-                    parser.resume();
-                    return;
-                }
 
                 try {
                   const item = results.data;
@@ -221,7 +215,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
                   if (errorCount > 0) {
                     parser.abort();
-                    aborted = true;
                     return;
                   }
 
@@ -253,7 +246,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                               variant: 'destructive',
                           });
                          parser.abort();
-                         aborted = true;
                       }
                   } else {
                     errorCount++;
@@ -263,7 +255,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                       variant: 'destructive',
                     });
                     parser.abort();
-                    aborted = true;
                   }
                 } catch(err: any) {
                     errorCount++;
@@ -273,14 +264,13 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                         variant: 'destructive',
                     });
                     parser.abort();
-                    aborted = true;
                 } finally {
                     parser.resume();
                 }
             },
             complete: () => {
                 setIsSubmitting(false);
-                if (!aborted && errorCount === 0) {
+                if (errorCount === 0) {
                      toast({
                         title: '导入完成',
                         description: `${successCount}个产品已成功导入。`,

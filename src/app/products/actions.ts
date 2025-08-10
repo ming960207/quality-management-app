@@ -78,7 +78,8 @@ export async function addProduct(productData: ProductAddInput) {
     try {
         const docRef = await db.collection('products').add(validation.data);
         
-        if (validation.data.attachments) {
+        // This check is important. Only add to documents if attachments exist.
+        if (validation.data.attachments && validation.data.attachments.length > 0) {
             await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
         }
 
@@ -92,15 +93,18 @@ export async function addProduct(productData: ProductAddInput) {
 }
 
 export async function updateProduct(id: string, productData: ProductUpdateInput) {
+    const validation = ProductUpdateSchema.safeParse(productData);
+    if (!validation.success) {
+        const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return { success: false, error: errorMessages };
+    }
     try {
-        const validatedData = ProductUpdateSchema.parse(productData);
         const productRef = db.collection('products').doc(id);
-        await productRef.update(validatedData);
+        await productRef.update(validation.data);
 
-        if (validatedData.attachments) {
-            // In a real app, you might want more sophisticated logic
-            // to avoid duplicating document entries, but for now this is fine.
-             await addAttachmentsToDocuments(validatedData.attachments, '产品附件');
+        // This check is important. Only add to documents if attachments exist.
+        if (validation.data.attachments && validation.data.attachments.length > 0) {
+             await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
         }
 
         revalidatePath('/products');
@@ -119,7 +123,7 @@ export async function deleteProduct(id: string) {
         await db.collection('products').doc(id).delete();
         revalidatePath('/products');
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error deleting document: ", error);
         return { success: false, error: "Failed to delete product" };
     }
