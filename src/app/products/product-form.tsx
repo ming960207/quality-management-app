@@ -49,7 +49,7 @@ const productSchema = z.object({
     errorMap: () => ({ message: "必须选择一个类别" }),
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional().or(z.literal('')),
   imageFile: z.instanceof(File).optional(),
   attachments: z.array(attachmentSchema).optional(),
   attachmentFiles: z.any().optional(),
