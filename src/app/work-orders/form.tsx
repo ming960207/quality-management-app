@@ -42,6 +42,7 @@ import { useEffect } from 'react';
 import { Slider } from '@/components/ui/slider';
 import type { Product } from '@/lib/placeholder-data';
 import type { WorkOrder } from './actions';
+import { Combobox } from '@/components/ui/combobox';
 
 const formSchema = z.object({
   task: z.string().min(1, '任务名称不能为空'),
@@ -113,6 +114,8 @@ export function WorkOrderForm({
   };
 
   const isEditMode = !!order;
+  
+  const productOptions = [{ value: '', label: 'N/A' }, ...products.map(p => ({ value: p.id, label: `${p.name} (${p.model})` }))];
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -146,23 +149,16 @@ export function WorkOrderForm({
               control={form.control}
               name="productId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>关联产品 (可选)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} defaultValue="">
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="选择一个产品或留空" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="">N/A</SelectItem>
-                      {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name} ({product.model})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                   <Combobox
+                        options={productOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="选择一个产品或留空"
+                        searchPlaceholder="搜索产品..."
+                        emptyPlaceholder="没有找到产品。"
+                    />
                   <FormMessage />
                 </FormItem>
               )}

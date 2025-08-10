@@ -23,13 +23,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -42,6 +35,7 @@ import type { Product } from '@/lib/placeholder-data';
 import type { Rework } from './actions';
 import { useEffect } from 'react';
 import { Separator } from '@/components/ui/separator';
+import { Combobox } from '@/components/ui/combobox';
 
 const attachmentSchema = z.object({
   name: z.string().min(1, '附件名称不能为空'),
@@ -118,6 +112,9 @@ export function ReworkForm({
   const handleRemoveAttachment = (index: number) => {
     remove(index);
   };
+  
+  const productOptions = products.map(p => ({ value: p.id, label: `${p.name} (${p.model})` }));
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -152,25 +149,16 @@ export function ReworkForm({
               control={form.control}
               name="productId"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="flex flex-col">
                   <FormLabel>产品</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="选择一个产品" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name} ({product.model})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                   <Combobox
+                        options={productOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="选择一个产品"
+                        searchPlaceholder="搜索产品..."
+                        emptyPlaceholder="没有找到产品。"
+                    />
                   <FormMessage />
                 </FormItem>
               )}

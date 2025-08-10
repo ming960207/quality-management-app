@@ -35,6 +35,7 @@ import type { Solution } from './actions';
 import { useEffect } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { Combobox } from '@/components/ui/combobox';
 
 
 const attachmentSchema = z.object({
@@ -115,6 +116,8 @@ export function SolutionForm({
   const handleRemoveAttachment = (index: number) => {
     remove(index);
   };
+  
+  const productOptions = products.map(p => ({ value: p.id, label: `${p.name} (${p.model})` }));
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -150,26 +153,17 @@ export function SolutionForm({
                 control={form.control}
                 name="productId"
                 render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>关联产品</FormLabel>
-                    <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                    >
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="选择一个产品" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                        {products.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>
-                            {product.name} ({product.model})
-                            </SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
+                    <FormItem className="flex flex-col">
+                      <FormLabel>关联产品</FormLabel>
+                       <Combobox
+                            options={productOptions}
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="选择一个产品"
+                            searchPlaceholder="搜索产品..."
+                            emptyPlaceholder="没有找到产品。"
+                        />
+                      <FormMessage />
                     </FormItem>
                 )}
                 />
