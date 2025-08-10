@@ -9,7 +9,8 @@ if (!admin.apps.length) {
 
   if (!process.env.FIREBASE_PROJECT_ID || !process.env.FIREBASE_CLIENT_EMAIL || !privateKey) {
     console.error("Missing Firebase environment variables. Please check your .env file.");
-    throw new Error('Firebase environment variables (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) are not set. Please check your .env file.');
+    // Provide a more helpful error message for local development.
+    throw new Error('Firebase environment variables (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) are not set. Please create a .env file in the root of your project and add the required variables from your Firebase service account credentials.');
   }
 
   try {
