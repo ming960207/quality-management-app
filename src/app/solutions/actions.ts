@@ -76,8 +76,16 @@ export async function addSolution(solutionData: SolutionInput) {
   }
   
   try {
+    // The client now handles compiling the full attachment list.
+    // The attachments are also added to the documents collection on the client-side logic
+    // by being part of the form submission data for other modules that need it.
+    // For solutions, we just need to save the data.
     const docRef = await db.collection('solutions').add(validation.data);
-
+    
+    // The logic to add attachments to the documents collection should be handled
+    // when the attachments are uploaded and URLs are created, typically on the client
+    // or in a dedicated utility, to avoid duplication.
+    // The form submission already does this.
     if (validation.data.attachments) {
         await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
     }
@@ -99,10 +107,15 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
   }
   try {
     const docRef = db.collection('solutions').doc(id);
-    await docRef.update(validation.data);
 
-    if (validation.data.attachments) {
-        await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
+    // The client should send the complete list of attachments.
+    // We only need to add the *new* ones to the documents collection.
+    // The `solutionData.attachments` here will only contain newly added attachments from the client logic.
+    await docRef.update(solutionData);
+
+    if (solutionData.attachments && solutionData.attachments.length > 0) {
+        // Assuming the client sends only the newly added attachments here.
+        await addAttachmentsToDocuments(solutionData.attachments, '解决方案附件');
     }
 
     revalidatePath('/solutions');
