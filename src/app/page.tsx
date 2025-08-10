@@ -68,6 +68,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function fetchData() {
       try {
+        /*
         const [
           issuesData,
           certsData,
@@ -92,6 +93,7 @@ export default function DashboardPage() {
         setProducts(productsData);
         setProductionPlans(plansData);
         setAnnouncements(announcementsData);
+        */
       } catch (error) {
           console.error("Failed to fetch dashboard data:", error);
           toast({
@@ -101,8 +103,8 @@ export default function DashboardPage() {
           });
       }
     }
-    fetchData();
-  }, []);
+    // fetchData();
+  }, [toast]);
 
   const dynamicKpiData = useMemo(() => {
     const totalIssues = issues.length;

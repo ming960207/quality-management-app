@@ -1,6 +1,11 @@
 
 "use client";
 
+// Force load environment variables for server-side
+if (typeof window === 'undefined') {
+  // require('dotenv').config({ path: require('path').resolve(process.cwd(), '.env') });
+}
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -77,7 +82,7 @@ export default function RootLayout({
         // setUnreadCount(fetchedNotifications.length);
     };
 
-    fetchNotifications();
+    // fetchNotifications();
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
@@ -284,5 +289,3 @@ export default function RootLayout({
       </body>
     </html>
   );
-
-    
