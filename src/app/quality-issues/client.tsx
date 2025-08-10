@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -82,8 +82,6 @@ export default function QualityIssuesClient({
   initialReworks,
   initialProducts,
 }: QualityIssuesClientProps) {
-  const [issues, setIssues] = useState(initialIssues);
-  const [products, setProducts] = useState(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -98,14 +96,6 @@ export default function QualityIssuesClient({
 
   const { toast } = useToast();
   const router = useRouter();
-
-  useEffect(() => {
-    setIssues(initialIssues);
-  }, [initialIssues]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
 
   const handleOpenForm = (issue: QualityIssue | null = null) => {
     setSelectedIssue(issue);
@@ -177,18 +167,20 @@ export default function QualityIssuesClient({
 
   const filteredIssues = useMemo(() => {
     const lowerCaseQuery = searchQuery.toLowerCase();
-    return issues.filter((issue) => {
-      const product = products.find((p) => p.id === issue.productId);
-      const matchesType = issue.type === activeTab;
+    const typeToFilter = activeTab === 'engineering' ? '工程' : '生产';
+    
+    return initialIssues.filter((issue) => {
+      const product = initialProducts.find((p) => p.id === issue.productId);
+      const matchesType = issue.type === typeToFilter;
       const matchesSearch =
-        query === '' ||
+        searchQuery === '' ||
         issue.projectName.toLowerCase().includes(lowerCaseQuery) ||
         issue.description.toLowerCase().includes(lowerCaseQuery) ||
         (product && product.name.toLowerCase().includes(lowerCaseQuery)) ||
         (product && product.model.toLowerCase().includes(lowerCaseQuery));
       return matchesType && matchesSearch;
     });
-  }, [issues, products, searchQuery, activeTab]);
+  }, [initialIssues, initialProducts, searchQuery, activeTab]);
 
   const paginatedIssues = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -197,14 +189,14 @@ export default function QualityIssuesClient({
 
   const totalPages = useMemo(() => Math.ceil(filteredIssues.length / itemsPerPage), [filteredIssues, itemsPerPage]);
 
-  useEffect(() => {
+  useMemo(() => {
     setCurrentPage(1);
   }, [searchQuery, activeTab, itemsPerPage]);
   
   const handleExport = (type: 'engineering' | 'production') => {
     const data = type === 'engineering' ? filteredIssues : filteredIssues;
     const dataToExport = data.map(i => {
-      const product = products.find(p => p.id === i.productId);
+      const product = initialProducts.find(p => p.id === i.productId);
       return {
         '项目名称': i.projectName,
         '产品ID': i.productId,
@@ -365,7 +357,7 @@ export default function QualityIssuesClient({
           </TableHeader>
           <TableBody>
             {issuesToRender.map((issue) => {
-              const product = products.find((p) => p.id === issue.productId);
+              const product = initialProducts.find((p) => p.id === issue.productId);
               return (
                 <TableRow key={issue.id}>
                   <TableCell className="font-medium">{issue.projectName}</TableCell>
@@ -508,7 +500,7 @@ export default function QualityIssuesClient({
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         issue={selectedIssue}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -624,7 +616,7 @@ export default function QualityIssuesClient({
             </Card>
           </TabsContent>
           <TabsContent value="rework">
-            <ReworkClient initialReworks={initialReworks} initialProducts={products} />
+            <ReworkClient initialReworks={initialReworks} initialProducts={initialProducts} />
           </TabsContent>
         </Tabs>
       </div>

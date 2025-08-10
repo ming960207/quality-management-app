@@ -80,8 +80,6 @@ export default function CertificationsClient({
   initialCertifications,
   initialProducts,
 }: CertificationsClientProps) {
-  const [certifications, setCertifications] = useState(initialCertifications);
-  const [products, setProducts] = useState(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -96,13 +94,6 @@ export default function CertificationsClient({
   const { toast } = useToast();
   const router = useRouter();
 
-  useEffect(() => {
-    setCertifications(initialCertifications);
-  }, [initialCertifications]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
 
   const handleOpenForm = (cert: Certification | null = null) => {
     setSelectedCert(cert);
@@ -193,8 +184,8 @@ export default function CertificationsClient({
     }
   };
 
-  const filteredCerts = useMemo(() => certifications.filter((cert) => {
-    const product = products.find((p) => p.id === cert.productId);
+  const filteredCerts = useMemo(() => initialCertifications.filter((cert) => {
+    const product = initialProducts.find((p) => p.id === cert.productId);
     const lowerCaseQuery = searchQuery.toLowerCase();
     return (
       searchQuery === '' ||
@@ -202,7 +193,7 @@ export default function CertificationsClient({
       cert.issuingBody.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  }), [certifications, products, searchQuery]);
+  }), [initialCertifications, initialProducts, searchQuery]);
 
   const paginatedCerts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -217,7 +208,7 @@ export default function CertificationsClient({
   
   const handleExport = () => {
     const dataToExport = filteredCerts.map(cert => {
-        const product = products.find(p => p.id === cert.productId);
+        const product = initialProducts.find(p => p.id === cert.productId);
         return {
             '产品ID': cert.productId,
             '产品名称': product?.name || 'N/A',
@@ -366,7 +357,7 @@ export default function CertificationsClient({
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         certification={selectedCert}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -443,7 +434,7 @@ export default function CertificationsClient({
               </TableHeader>
               <TableBody>
                 {paginatedCerts.map((cert) => {
-                  const product = products.find((p) => p.id === cert.productId);
+                  const product = initialProducts.find((p) => p.id === cert.productId);
                   return (
                     <TableRow key={cert.id}>
                       <TableCell>

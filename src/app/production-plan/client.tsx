@@ -66,8 +66,6 @@ function getCurrentWeekId() {
 }
 
 function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanClientProps) {
-  const [plans, setPlans] = useState<ProductionPlan[]>(initialPlans);
-  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [timeFilter, setTimeFilter] = useState<string>(getCurrentWeekId());
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -84,17 +82,8 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
   const { toast } = useToast();
   const router = useRouter();
   
-  useEffect(() => {
-    setPlans(initialPlans);
-  }, [initialPlans]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
-
-
   const filteredPlans = useMemo(() => {
-    let newFilteredPlans = plans;
+    let newFilteredPlans = initialPlans;
 
     if (timeFilter !== 'all') {
       newFilteredPlans = newFilteredPlans.filter(plan => plan.week === timeFilter);
@@ -103,14 +92,14 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
     if (searchQuery) {
         const lowerCaseQuery = searchQuery.toLowerCase();
         newFilteredPlans = newFilteredPlans.filter(plan => {
-            const product = products.find(p => p.id === plan.productId);
+            const product = initialProducts.find(p => p.id === plan.productId);
             return plan.projectName.toLowerCase().includes(lowerCaseQuery) ||
                    (product && product.name.toLowerCase().includes(lowerCaseQuery));
         });
     }
 
     return newFilteredPlans;
-  }, [timeFilter, plans, searchQuery, products]);
+  }, [timeFilter, initialPlans, searchQuery, initialProducts]);
 
   const paginatedPlans = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -189,7 +178,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
   };
   
   const handleCompletePlan = async (plan: ProductionPlan) => {
-    const product = products.find(p => p.id === plan.productId);
+    const product = initialProducts.find(p => p.id === plan.productId);
     if (!product) {
       toast({ title: '错误', description: '找不到关联的产品。', variant: 'destructive' });
       return;
@@ -234,7 +223,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
   
   const handleExport = () => {
     const dataToExport = filteredPlans.map(plan => {
-      const product = products.find(p => p.id === plan.productId);
+      const product = initialProducts.find(p => p.id === plan.productId);
       return {
         '项目名称': plan.projectName,
         '产品ID': plan.productId,
@@ -388,7 +377,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         plan={selectedPlan}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -482,7 +471,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
               </TableHeader>
               <TableBody>
                 {paginatedPlans.map((plan) => {
-                  const product = products.find(p => p.id === plan.productId);
+                  const product = initialProducts.find(p => p.id === plan.productId);
                   return (
                     <TableRow key={plan.id}>
                       <TableCell className="font-medium">{plan.projectName}</TableCell>

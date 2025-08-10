@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -77,8 +77,6 @@ export default function ReworkClient({
   initialReworks,
   initialProducts,
 }: ReworkClientProps) {
-  const [reworks, setReworks] = useState(initialReworks);
-  const [products, setProducts] = useState(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -92,14 +90,6 @@ export default function ReworkClient({
 
   const { toast } = useToast();
   const router = useRouter();
-
-  useEffect(() => {
-    setReworks(initialReworks);
-  }, [initialReworks]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
 
   const handleOpenForm = (rework: Rework | null = null) => {
     setSelectedRework(rework);
@@ -187,15 +177,15 @@ export default function ReworkClient({
     }
   };
 
-  const filteredReworks = useMemo(() => reworks.filter((rework) => {
-    const product = products.find((p) => p.id === rework.productId);
+  const filteredReworks = useMemo(() => initialReworks.filter((rework) => {
+    const product = initialProducts.find((p) => p.id === rework.productId);
     const lowerCaseQuery = searchQuery.toLowerCase();
     return (
       searchQuery === '' ||
       rework.projectName.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  }), [reworks, products, searchQuery]);
+  }), [initialReworks, initialProducts, searchQuery]);
 
   const paginatedReworks = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -204,13 +194,13 @@ export default function ReworkClient({
 
   const totalPages = useMemo(() => Math.ceil(filteredReworks.length / itemsPerPage), [filteredReworks, itemsPerPage]);
 
-  useEffect(() => {
+  useMemo(() => {
     setCurrentPage(1);
   }, [searchQuery, itemsPerPage]);
   
   const handleExport = () => {
     const dataToExport = filteredReworks.map(r => {
-      const product = products.find(p => p.id === r.productId);
+      const product = initialProducts.find(p => p.id === r.productId);
       return {
         '项目名称': r.projectName,
         '产品ID': r.productId,
@@ -347,7 +337,7 @@ export default function ReworkClient({
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         rework={selectedRework}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -405,7 +395,7 @@ export default function ReworkClient({
               </TableHeader>
               <TableBody>
                 {paginatedReworks.map((rework) => {
-                  const product = products.find((p) => p.id === rework.productId);
+                  const product = initialProducts.find((p) => p.id === rework.productId);
                   return (
                     <TableRow key={rework.id}>
                       <TableCell className="font-medium">{rework.projectName}</TableCell>

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
@@ -44,7 +44,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/placeholder-data';
-import { ProductForm, type ProductFormValues } from './product-form';
+import { ProductForm, type ProductFormValues } from './form';
 import { addProduct, updateProduct, deleteProduct } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from './delete-dialog';
@@ -58,7 +58,6 @@ interface ProductsClientProps {
 }
 
 export default function ProductsClient({ initialProducts }: ProductsClientProps) {
-    const [products, setProducts] = useState<Product[]>(initialProducts);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -70,10 +69,6 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
-
-    useEffect(() => {
-        setProducts(initialProducts);
-    }, [initialProducts]);
     
     const filteredProducts = useMemo(() => {
         const lowerCaseQuery = searchQuery.toLowerCase();
@@ -91,7 +86,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
     const totalPages = useMemo(() => Math.ceil(filteredProducts.length / itemsPerPage), [filteredProducts, itemsPerPage]);
 
-    useEffect(() => {
+    useMemo(() => {
         setCurrentPage(1);
     }, [searchQuery, itemsPerPage]);
 

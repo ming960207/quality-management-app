@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition, useMemo } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Table,
@@ -61,7 +61,6 @@ interface DocumentsClientProps {
 export default function DocumentsClient({
   initialDocuments,
 }: DocumentsClientProps) {
-  const [documents, setDocuments] = useState(initialDocuments);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -72,10 +71,6 @@ export default function DocumentsClient({
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-
-  useEffect(() => {
-    setDocuments(initialDocuments);
-  }, [initialDocuments]);
 
   const handleOpenDeleteDialog = (doc: Document) => {
     setSelectedDoc(doc);
@@ -138,7 +133,7 @@ export default function DocumentsClient({
     );
   };
   
-  const filteredDocs = useMemo(() => filterDocuments(documents, searchQuery, activeTab), [documents, searchQuery, activeTab]);
+  const filteredDocs = useMemo(() => filterDocuments(initialDocuments, searchQuery, activeTab), [initialDocuments, searchQuery, activeTab]);
 
   const paginatedDocs = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -147,7 +142,7 @@ export default function DocumentsClient({
 
   const totalPages = useMemo(() => Math.ceil(filteredDocs.length / itemsPerPage), [filteredDocs, itemsPerPage]);
 
-  useEffect(() => {
+  useMemo(() => {
     setCurrentPage(1);
   }, [searchQuery, activeTab, itemsPerPage]);
 
@@ -161,7 +156,7 @@ export default function DocumentsClient({
     exportToCsv(dataToExport, 'documents.csv');
   };
 
-  const allDocumentTypes = [...new Set(documents.map((d) => d.type))];
+  const allDocumentTypes = [...new Set(initialDocuments.map((d) => d.type))];
 
   const renderTable = (docs: Document[]) => (
     <>

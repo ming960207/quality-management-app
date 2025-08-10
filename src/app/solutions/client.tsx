@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -76,8 +76,6 @@ export default function SolutionsClient({
   initialSolutions,
   initialProducts,
 }: SolutionsClientProps) {
-  const [solutions, setSolutions] = useState(initialSolutions);
-  const [products, setProducts] = useState(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -88,14 +86,6 @@ export default function SolutionsClient({
 
   const { toast } = useToast();
   const router = useRouter();
-
-  useEffect(() => {
-    setSolutions(initialSolutions);
-  }, [initialSolutions]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
 
   const handleOpenForm = (solution: Solution | null = null) => {
     setSelectedSolution(solution);
@@ -181,19 +171,19 @@ export default function SolutionsClient({
     }
   };
 
-  const filteredSolutions = solutions.filter((solution) => {
-    const product = products.find((p) => p.id === solution.productId);
+  const filteredSolutions = useMemo(() => initialSolutions.filter((solution) => {
+    const product = initialProducts.find((p) => p.id === solution.productId);
     const lowerCaseQuery = searchQuery.toLowerCase();
     return (
       searchQuery === '' ||
       solution.projectName.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  });
+  }), [initialSolutions, initialProducts, searchQuery]);
   
   const handleExport = () => {
     const dataToExport = filteredSolutions.map(s => {
-      const product = products.find(p => p.id === s.productId);
+      const product = initialProducts.find(p => p.id === s.productId);
       return {
         '项目名称': s.projectName,
         '产品ID': s.productId,
@@ -340,7 +330,7 @@ export default function SolutionsClient({
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         solution={selectedSolution}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -417,7 +407,7 @@ export default function SolutionsClient({
               </TableHeader>
               <TableBody>
                 {filteredSolutions.map((solution) => {
-                  const product = products.find((p) => p.id === solution.productId);
+                  const product = initialProducts.find((p) => p.id === solution.productId);
                   return (
                     <TableRow key={solution.id}>
                       <TableCell className="font-medium">{solution.projectName}</TableCell>

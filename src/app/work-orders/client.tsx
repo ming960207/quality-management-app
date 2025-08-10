@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -71,8 +71,6 @@ export default function WorkOrdersClient({
   initialWorkOrders,
   initialProducts,
 }: WorkOrdersClientProps) {
-  const [workOrders, setWorkOrders] = useState(initialWorkOrders);
-  const [products, setProducts] = useState(initialProducts);
   const [searchQuery, setSearchQuery] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -83,14 +81,6 @@ export default function WorkOrdersClient({
 
   const { toast } = useToast();
   const router = useRouter();
-
-  useEffect(() => {
-    setWorkOrders(initialWorkOrders);
-  }, [initialWorkOrders]);
-
-  useEffect(() => {
-    setProducts(initialProducts);
-  }, [initialProducts]);
 
   const handleOpenForm = (order: WorkOrder | null = null) => {
     setSelectedOrder(order);
@@ -161,20 +151,20 @@ export default function WorkOrdersClient({
     }
   };
 
-  const filteredOrders = workOrders.filter((order) => {
+  const filteredOrders = useMemo(() => initialWorkOrders.filter((order) => {
     const lowerCaseQuery = searchQuery.toLowerCase();
-    const product = products.find((p) => p.id === order.productId);
+    const product = initialProducts.find((p) => p.id === order.productId);
     return (
       searchQuery === '' ||
       order.task.toLowerCase().includes(lowerCaseQuery) ||
       order.assignedTo.toLowerCase().includes(lowerCaseQuery) ||
       (product && product.name.toLowerCase().includes(lowerCaseQuery))
     );
-  });
+  }), [initialWorkOrders, initialProducts, searchQuery]);
   
   const handleExport = () => {
     const dataToExport = filteredOrders.map(o => {
-      const product = products.find(p => p.id === o.productId);
+      const product = initialProducts.find(p => p.id === o.productId);
       return {
         '任务': o.task,
         '产品ID': o.productId || '',
@@ -330,7 +320,7 @@ export default function WorkOrdersClient({
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         order={selectedOrder}
-        products={products}
+        products={initialProducts}
         isSubmitting={isSubmitting || isPending}
       />
       <DeleteConfirmationDialog
@@ -406,7 +396,7 @@ export default function WorkOrdersClient({
               </TableHeader>
               <TableBody>
                 {filteredOrders.map((order) => {
-                  const product = products.find(p => p.id === order.productId);
+                  const product = initialProducts.find(p => p.id === order.productId);
                   return (
                     <TableRow key={order.id}>
                       <TableCell className="font-medium">{order.task}</TableCell>
