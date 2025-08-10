@@ -224,6 +224,7 @@ export default function CertificationsClient({
       Papa.parse(file, {
           header: true,
           skipEmptyLines: true,
+          encoding: "GBK",
           step: async (results: ParseResult<any>, parser) => {
             parser.pause();
             line++;
@@ -478,5 +479,3 @@ export default function CertificationsClient({
     </>
   );
 }
-
-    

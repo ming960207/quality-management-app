@@ -255,6 +255,7 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
+      encoding: "GBK",
       step: async (results: ParseResult<any>, parser) => {
          parser.pause();
          line++;
@@ -527,5 +528,3 @@ function ProductionPlanClient({ initialPlans, initialProducts }: ProductionPlanC
 }
 
 export default ProductionPlanClient;
-
-    
