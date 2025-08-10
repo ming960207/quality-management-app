@@ -196,12 +196,18 @@ export async function addRework(reworkData: ReworkInput) {
 }
 
 export async function updateRework(id: string, reworkData: Partial<ReworkInput>) {
+  const validation = ReworkSchema.partial().safeParse(reworkData);
+   if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
   try {
     const docRef = db.collection('reworks').doc(id);
-    await docRef.update(reworkData);
+    await docRef.update(validation.data);
 
-    if (reworkData.attachments) {
-        await addAttachmentsToDocuments(reworkData.attachments, '返修附件');
+    if (validation.data.attachments) {
+        await addAttachmentsToDocuments(validation.data.attachments, '返修附件');
     }
     
     revalidatePath('/quality-issues');

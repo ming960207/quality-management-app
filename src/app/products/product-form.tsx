@@ -50,7 +50,7 @@ const productSchema = z.object({
   }),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
   imageUrl: z.string().url().optional().or(z.literal('')),
-  imageFile: z.instanceof(File).optional(),
+  imageFile: z.any().optional(),
   attachments: z.array(attachmentSchema).optional(),
   attachmentFiles: z.any().optional(),
 });
@@ -280,7 +280,7 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                <div>
                   <FormLabel>产品附件</FormLabel>
                   <p className="text-sm text-muted-foreground">
-                    管理与此产品关联的文档。
+                    管理与此产品关联的文档。新上传的文件将被添加到现有列表。
                   </p>
                </div>
                {fields.length > 0 && (
@@ -301,14 +301,17 @@ export function ProductForm({ isOpen, onOpenChange, onSubmit, product, isSubmitt
                 <FormField
                     control={form.control}
                     name="attachmentFiles"
-                    render={({ field }) => (
+                    render={({ field : { onChange, value, ...rest} }) => (
                         <FormItem>
                             <FormControl>
                                 <Input 
                                  id="attachments-upload"
                                  type="file" 
                                  multiple
-                                 onChange={(e) => field.onChange(e.target.files)}
+                                 onChange={(e) => {
+                                   onChange(e.target.files)
+                                 }}
+                                 {...rest}
                                 />
                             </FormControl>
                             <FormMessage />

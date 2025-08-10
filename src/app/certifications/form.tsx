@@ -96,6 +96,7 @@ export function CertificationForm({
 
   useEffect(() => {
     if (isOpen) {
+      form.reset(); // Clear previous state
       if (certification) {
         form.reset({
           ...certification,
@@ -112,6 +113,7 @@ export function CertificationForm({
           applicationDate: undefined,
           expectedCompletionDate: undefined,
           attachments: [],
+          attachmentFiles: undefined,
         });
       }
     }
@@ -121,9 +123,6 @@ export function CertificationForm({
   
   const handleRemoveAttachment = (index: number) => {
     remove(index);
-    // We also need to re-validate if we want to update the form state,
-    // although `react-hook-form` should handle this.
-    // Forcing a re-render or re-validation might be needed in complex scenarios.
   };
 
   return (
@@ -150,7 +149,7 @@ export function CertificationForm({
                   <FormLabel>产品</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -284,7 +283,7 @@ export function CertificationForm({
                   <FormLabel>状态</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -332,7 +331,7 @@ export function CertificationForm({
                         <FormItem>
                             <FormControl>
                                 <Input 
-                                 id="attachments-upload"
+                                 id="attachments-upload-cert"
                                  type="file" 
                                  multiple
                                  onChange={(e) => field.onChange(e.target.files)}

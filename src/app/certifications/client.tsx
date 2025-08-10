@@ -97,32 +97,32 @@ export default function CertificationsClient({
   const handleFormSubmit = async (values: CertificationFormValues) => {
     setIsSubmitting(true);
     try {
-      let finalAttachments = values.attachments || [];
+      let newAttachments: {name: string, url: string}[] = [];
       if (values.attachmentFiles && values.attachmentFiles.length > 0) {
-        const newAttachments = await Promise.all(
+        newAttachments = await Promise.all(
           Array.from(values.attachmentFiles).map(async (file: File) => {
             const url = await uploadFile(file, 'certification-attachments');
             return { name: file.name, url };
           })
         );
-        finalAttachments = [...finalAttachments, ...newAttachments];
       }
 
-      const certData = {
+      const certDataForDb = {
         ...values,
         applicationDate: format(values.applicationDate, 'yyyy-MM-dd'),
         expectedCompletionDate: format(
           values.expectedCompletionDate,
           'yyyy-MM-dd'
         ),
-        attachments: finalAttachments,
+        attachments: [...(values.attachments || []), ...newAttachments],
       };
-
-      delete (certData as any).attachmentFiles;
+      delete (certDataForDb as any).attachmentFiles;
+      
+      const attachmentsForAction = selectedCert ? newAttachments : certDataForDb.attachments;
 
       const result = selectedCert
-        ? await updateCertification(selectedCert.id, certData)
-        : await addCertification(certData);
+        ? await updateCertification(selectedCert.id, { ...certDataForDb, attachments: attachmentsForAction })
+        : await addCertification(certDataForDb);
 
       if (result.success) {
         toast({

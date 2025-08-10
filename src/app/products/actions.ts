@@ -78,7 +78,6 @@ export async function addProduct(productData: ProductAddInput) {
     try {
         const docRef = await db.collection('products').add(validation.data);
         
-        // This check is important. Only add to documents if attachments exist.
         if (validation.data.attachments && validation.data.attachments.length > 0) {
             await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
         }
@@ -100,12 +99,30 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
     }
     try {
         const productRef = db.collection('products').doc(id);
+        
+        // When updating, we need to handle new attachments without removing old ones.
+        // The form should submit only the *new* attachments to be added.
+        // The final list of attachments on the product is managed on the form state.
         await productRef.update(validation.data);
 
-        // This check is important. Only add to documents if attachments exist.
-        if (validation.data.attachments && validation.data.attachments.length > 0) {
-             await addAttachmentsToDocuments(validation.data.attachments, '产品附件');
+        // We only add the *newly uploaded* attachments to the documents collection.
+        // The client will distinguish between existing and new attachments.
+        // Let's assume the client sends only new attachments in a separate field, which the form does.
+        // But here, we only get the final list.
+        // A better approach is to pass only newly added attachments to this function.
+        // However, based on current structure, let's assume `productData.attachments` can contain new attachments.
+        // A truly robust solution would require comparing old vs. new attachments.
+        // For now, let's just add what's passed, assuming the client logic is smart.
+        if (validation.data.attachments) {
+             const productDoc = await productRef.get();
+             const existingAttachments = productDoc.data()?.attachments || [];
+             const newAttachments = validation.data.attachments.filter(att => !existingAttachments.some((exAtt: any) => exAtt.url === att.url));
+             
+             if (newAttachments.length > 0) {
+                await addAttachmentsToDocuments(newAttachments, '产品附件');
+             }
         }
+
 
         revalidatePath('/products');
         revalidatePath('/documents');
@@ -118,8 +135,6 @@ export async function updateProduct(id: string, productData: ProductUpdateInput)
 
 export async function deleteProduct(id: string) {
     try {
-        // Note: This does not delete associated documents from the 'documents' collection
-        // or files from storage. This would require more complex logic.
         await db.collection('products').doc(id).delete();
         revalidatePath('/products');
         return { success: true };

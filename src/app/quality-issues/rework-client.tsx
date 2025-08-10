@@ -94,28 +94,29 @@ export default function ReworkClient({
   const handleFormSubmit = async (values: ReworkFormValues) => {
     setIsSubmitting(true);
     try {
-      let finalAttachments = values.attachments || [];
+      let newAttachments: { name: string; url: string }[] = [];
       if (values.attachmentFiles && values.attachmentFiles.length > 0) {
-        const newAttachments = await Promise.all(
+        newAttachments = await Promise.all(
           Array.from(values.attachmentFiles).map(async (file: File) => {
             const url = await uploadFile(file, 'rework-attachments');
             return { name: file.name, url };
           })
         );
-        finalAttachments = [...finalAttachments, ...newAttachments];
       }
 
-      const reworkData = {
+      const reworkDataForDb = {
         ...values,
         reworkDate: format(values.reworkDate, 'yyyy-MM-dd'),
-        attachments: finalAttachments,
+        attachments: [...(values.attachments || []), ...newAttachments],
       };
+      delete (reworkDataForDb as any).attachmentFiles;
 
-      delete (reworkData as any).attachmentFiles;
+      const attachmentsForAction = selectedRework ? newAttachments : reworkDataForDb.attachments;
 
       const result = selectedRework
-        ? await updateRework(selectedRework.id, reworkData)
-        : await addRework(reworkData);
+        ? await updateRework(selectedRework.id, { ...reworkDataForDb, attachments: attachmentsForAction })
+        : await addRework(reworkDataForDb);
+
 
       if (result.success) {
         toast({

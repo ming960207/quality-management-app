@@ -90,6 +90,7 @@ export function SolutionForm({
 
   useEffect(() => {
     if (isOpen) {
+      form.reset(); // Clear previous state
       if (solution) {
         form.reset({
           ...solution,
@@ -103,6 +104,7 @@ export function SolutionForm({
           replacementParts: '',
           notes: '',
           attachments: [],
+          attachmentFiles: undefined,
         });
       }
     }
@@ -152,7 +154,7 @@ export function SolutionForm({
                     <FormLabel>关联产品</FormLabel>
                     <Select
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
+                        value={field.value}
                     >
                         <FormControl>
                         <SelectTrigger>
@@ -181,7 +183,7 @@ export function SolutionForm({
                   <FormLabel>解决方案提供情况</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -258,7 +260,7 @@ export function SolutionForm({
                         <FormItem>
                             <FormControl>
                                 <Input 
-                                 id="attachments-upload"
+                                 id="attachments-upload-sol"
                                  type="file" 
                                  multiple
                                  onChange={(e) => field.onChange(e.target.files)}
@@ -289,4 +291,3 @@ export function SolutionForm({
     </Dialog>
   );
 }
-

@@ -95,12 +95,19 @@ export async function addCertification(certData: CertificationInput) {
 }
 
 export async function updateCertification(id: string, certData: Partial<CertificationInput>) {
+  // Use .partial() to allow for incomplete data during updates
+  const validation = CertificationSchema.partial().safeParse(certData);
+    if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
+
   try {
     const docRef = db.collection('certifications').doc(id);
-    await docRef.update(certData);
+    await docRef.update(validation.data);
 
-    if (certData.attachments) {
-      await addAttachmentsToDocuments(certData.attachments, '认证附件');
+    if (validation.data.attachments) {
+       await addAttachmentsToDocuments(validation.data.attachments, '认证附件');
     }
 
     revalidatePath('/certifications');

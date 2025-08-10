@@ -93,6 +93,7 @@ export function ReworkForm({
 
   useEffect(() => {
     if (isOpen) {
+      form.reset(); // Clear previous state
       if (rework) {
         form.reset({
           ...rework,
@@ -106,6 +107,7 @@ export function ReworkForm({
           quantity: 1,
           reworkDate: new Date(),
           attachments: [],
+          attachmentFiles: undefined,
         });
       }
     }
@@ -154,7 +156,7 @@ export function ReworkForm({
                   <FormLabel>产品</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -257,7 +259,7 @@ export function ReworkForm({
                         <FormItem>
                             <FormControl>
                                 <Input 
-                                 id="attachments-upload"
+                                 id="attachments-upload-rework"
                                  type="file" 
                                  multiple
                                  onChange={(e) => field.onChange(e.target.files)}

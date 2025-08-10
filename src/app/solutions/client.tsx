@@ -102,27 +102,27 @@ export default function SolutionsClient({
   const handleFormSubmit = async (values: SolutionFormValues) => {
     setIsSubmitting(true);
     try {
-      let finalAttachments = values.attachments || [];
+      let newAttachments: { name: string; url: string }[] = [];
       if (values.attachmentFiles && values.attachmentFiles.length > 0) {
-        const newAttachments = await Promise.all(
+        newAttachments = await Promise.all(
           Array.from(values.attachmentFiles).map(async (file: File) => {
             const url = await uploadFile(file, 'solution-attachments');
             return { name: file.name, url };
           })
         );
-        finalAttachments = [...finalAttachments, ...newAttachments];
       }
 
-      const solutionData = {
+      const solutionDataForDb = {
         ...values,
-        attachments: finalAttachments,
+        attachments: [...(values.attachments || []), ...newAttachments],
       };
+      delete (solutionDataForDb as any).attachmentFiles;
 
-      delete (solutionData as any).attachmentFiles;
+      const attachmentsForAction = selectedSolution ? newAttachments : solutionDataForDb.attachments;
 
       const result = selectedSolution
-        ? await updateSolution(selectedSolution.id, solutionData)
-        : await addSolution(solutionData);
+        ? await updateSolution(selectedSolution.id, { ...solutionDataForDb, attachments: attachmentsForAction })
+        : await addSolution(solutionDataForDb);
 
       if (result.success) {
         toast({

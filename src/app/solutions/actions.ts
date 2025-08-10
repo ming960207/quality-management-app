@@ -92,12 +92,17 @@ export async function addSolution(solutionData: SolutionInput) {
 }
 
 export async function updateSolution(id: string, solutionData: Partial<SolutionInput>) {
+  const validation = SolutionSchema.partial().safeParse(solutionData);
+  if (!validation.success) {
+    const errorMessages = validation.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+    return { success: false, error: errorMessages };
+  }
   try {
     const docRef = db.collection('solutions').doc(id);
-    await docRef.update(solutionData);
+    await docRef.update(validation.data);
 
-    if (solutionData.attachments) {
-        await addAttachmentsToDocuments(solutionData.attachments, '解决方案附件');
+    if (validation.data.attachments) {
+        await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
     }
 
     revalidatePath('/solutions');

@@ -87,17 +87,19 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 imageUrl = await uploadFile(values.imageFile, 'product-images');
             }
 
-            let finalAttachments = values.attachments || [];
+            let newAttachments: { name: string; url: string }[] = [];
             if (values.attachmentFiles && values.attachmentFiles.length > 0) {
-                const newAttachments = await Promise.all(
+                 newAttachments = await Promise.all(
                     Array.from(values.attachmentFiles).map(async (file: File) => {
                         const url = await uploadFile(file, 'product-attachments');
                         return { name: file.name, url };
                     })
                 );
-                finalAttachments = [...finalAttachments, ...newAttachments];
             }
-
+            
+            // For updates, we combine existing attachments with new ones
+            const existingAttachments = values.attachments || [];
+            const finalAttachments = [...existingAttachments, ...newAttachments];
 
             const productData = {
                 ...values,
@@ -109,7 +111,11 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             delete (productData as any).attachmentFiles;
 
             const result = selectedProduct
-                ? await updateProduct(selectedProduct.id, productData)
+                ? await updateProduct(selectedProduct.id, {
+                    ...productData,
+                    // Pass only new attachments to backend to avoid re-adding
+                    attachments: newAttachments
+                  })
                 : await addProduct(productData);
 
             if (result.success) {
@@ -220,11 +226,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
 
                   const validCategories = ["自研", "OEM", "开发中"];
                   if (!validCategories.includes(item.category)) {
-                      if (item.category === '自材') {
-                        item.category = '自研'; // Fix common typo
-                      } else {
-                        item.category = '自研'; // Default to '自研' if invalid
-                      }
+                      item.category = '自研'; // Default to '自研' if invalid
                   }
 
                   if (item.name && item.model && item.code && item.category && item.inventory) {
@@ -436,5 +438,3 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     </>
   );
 }
-
-    
