@@ -20,7 +20,7 @@ const ProductAddSchema = z.object({
   code: z.string().min(1, "产品编码不能为空"),
   category: z.enum(["自研", "OEM", "开发中"]),
   inventory: z.coerce.number().int().nonnegative("库存必须是正整数"),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url("图片URL格式不正确").optional().or(z.literal('')),
   attachments: z.array(AttachmentSchema).optional(),
 });
 export type ProductAddInput = z.infer<typeof ProductAddSchema>;
