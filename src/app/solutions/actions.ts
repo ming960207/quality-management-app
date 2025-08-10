@@ -76,16 +76,8 @@ export async function addSolution(solutionData: SolutionInput) {
   }
   
   try {
-    // The client now handles compiling the full attachment list.
-    // The attachments are also added to the documents collection on the client-side logic
-    // by being part of the form submission data for other modules that need it.
-    // For solutions, we just need to save the data.
     const docRef = await db.collection('solutions').add(validation.data);
     
-    // The logic to add attachments to the documents collection should be handled
-    // when the attachments are uploaded and URLs are created, typically on the client
-    // or in a dedicated utility, to avoid duplication.
-    // The form submission already does this.
     if (validation.data.attachments) {
         await addAttachmentsToDocuments(validation.data.attachments, '解决方案附件');
     }
@@ -108,15 +100,35 @@ export async function updateSolution(id: string, solutionData: Partial<SolutionI
   try {
     const docRef = db.collection('solutions').doc(id);
 
-    // The client should send the complete list of attachments.
-    // We only need to add the *new* ones to the documents collection.
-    // The `solutionData.attachments` here will only contain newly added attachments from the client logic.
-    await docRef.update(solutionData);
+    // Get current attachments to diff against
+    const currentDoc = await docRef.get();
+    const currentData = currentDoc.data();
+    const existingAttachments = currentData?.attachments || [];
 
-    if (solutionData.attachments && solutionData.attachments.length > 0) {
-        // Assuming the client sends only the newly added attachments here.
-        await addAttachmentsToDocuments(solutionData.attachments, '解决方案附件');
+    // Combine existing attachments with new ones passed in solutionData
+    // The client form logic should ensure `solutionData.attachments` contains the full desired list.
+    const allAttachments = [...existingAttachments];
+    
+    if (solutionData.attachments) {
+        // This logic assumes `solutionData.attachments` only contains the *new* attachments.
+        // The client-side logic in `handleFormSubmit` is what creates this `newAttachments` array.
+        const newAttachments = solutionData.attachments;
+        
+        if (newAttachments.length > 0) {
+            await addAttachmentsToDocuments(newAttachments, '解决方案附件');
+            // Now, update the document with the full, combined list of attachments.
+            const combinedAttachments = [...existingAttachments, ...newAttachments];
+            solutionData.attachments = combinedAttachments;
+        } else {
+            // If no new attachments are passed, ensure we don't wipe out existing ones.
+            // We can just pass the existing list, or remove the attachments field from the update if no changes.
+            // Based on client logic, we can remove it to avoid overwriting.
+            delete solutionData.attachments;
+        }
     }
+
+
+    await docRef.update(solutionData);
 
     revalidatePath('/solutions');
     revalidatePath('/documents');

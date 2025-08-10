@@ -31,6 +31,8 @@ import {
   FileDown,
   Upload,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -46,6 +48,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { DeleteConfirmationDialog } from '../products/delete-dialog';
 import { SolutionForm, type SolutionFormValues } from './form';
@@ -84,6 +93,9 @@ export default function SolutionsClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
   const { toast } = useToast();
   const router = useRouter();
 
@@ -110,18 +122,12 @@ export default function SolutionsClient({
         );
       }
       
-      const existingAttachments = values.attachments || [];
-      const finalAttachments = [...existingAttachments, ...newAttachments];
-
-      const solutionDataForDb = {
-        ...values,
-        attachments: finalAttachments,
-      };
+      const solutionDataForDb = { ...values, attachments: newAttachments };
       delete (solutionDataForDb as any).attachmentFiles;
 
       const result = selectedSolution
-        ? await updateSolution(selectedSolution.id, { ...solutionDataForDb, attachments: newAttachments })
-        : await addSolution(solutionDataForDb);
+        ? await updateSolution(selectedSolution.id, solutionDataForDb)
+        : await addSolution({ ...solutionDataForDb, attachments: [...(values.attachments || []), ...newAttachments]});
 
       if (result.success) {
         toast({
@@ -181,6 +187,17 @@ export default function SolutionsClient({
     );
   }), [initialSolutions, initialProducts, searchQuery]);
   
+  const paginatedSolutions = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredSolutions.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredSolutions, currentPage, itemsPerPage]);
+
+  const totalPages = useMemo(() => Math.ceil(filteredSolutions.length / itemsPerPage), [filteredSolutions, itemsPerPage]);
+
+  useMemo(() => {
+    setCurrentPage(1);
+  }, [searchQuery, itemsPerPage]);
+
   const handleExport = () => {
     const dataToExport = filteredSolutions.map(s => {
       const product = initialProducts.find(p => p.id === s.productId);
@@ -406,7 +423,7 @@ export default function SolutionsClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSolutions.map((solution) => {
+                {paginatedSolutions.map((solution) => {
                   const product = initialProducts.find((p) => p.id === solution.productId);
                   return (
                     <TableRow key={solution.id}>
@@ -507,6 +524,44 @@ export default function SolutionsClient({
                 })}
               </TableBody>
             </Table>
+          </div>
+           <div className="flex items-center justify-between pt-4">
+            <div className="text-sm text-muted-foreground">
+              第 {currentPage} 页，共 {totalPages} 页
+            </div>
+            <div className="flex items-center gap-2">
+                 <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => setItemsPerPage(Number(value))}
+                    >
+                    <SelectTrigger className="w-28">
+                        <SelectValue placeholder="每页显示" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">每页10条</SelectItem>
+                        <SelectItem value="20">每页20条</SelectItem>
+                        <SelectItem value="50">每页50条</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
