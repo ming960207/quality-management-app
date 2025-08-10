@@ -10,16 +10,24 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import Autoplay from 'embla-carousel-autoplay';
-import type { announcements as AnnouncementType } from '@/lib/placeholder-data';
+import type { Announcement } from '@/app/announcements/actions';
 
 interface AnnouncementCarouselProps {
-  announcements: typeof AnnouncementType;
+  announcements: Announcement[];
 }
 
 export default function AnnouncementCarousel({ announcements }: AnnouncementCarouselProps) {
   const plugin = React.useRef(
     Autoplay({ delay: 5000, stopOnInteraction: true })
   );
+
+  if (!announcements || announcements.length === 0) {
+    return (
+        <div className="p-1 text-center text-sm text-muted-foreground">
+            暂无公告。管理员可在“设置”页面中添加新公告。
+        </div>
+    )
+  }
 
   return (
     <Carousel

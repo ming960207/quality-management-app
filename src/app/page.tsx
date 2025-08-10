@@ -17,8 +17,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { kpiData, announcements } from '@/lib/placeholder-data';
-import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, Edit, CheckCircle, ListTodo, Lightbulb, Download, Loader2 } from 'lucide-react';
+import { kpiData } from '@/lib/placeholder-data';
+import { TrendingUp, TrendingDown, Minus, Filter, Megaphone, CheckCircle, ListTodo, Lightbulb, Download, Loader2 } from 'lucide-react';
 import DashboardCharts from '@/components/dashboard-charts';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,9 +40,11 @@ import { getProducts } from './products/actions';
 import type { Product } from '@/lib/placeholder-data';
 import { getProductionPlans } from './production-plan/actions';
 import { format } from 'date-fns';
-import { useState, useEffect, useTransition, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { generateReportFlow } from '@/ai/flows/report';
 import { useToast } from '@/hooks/use-toast';
+import { getAnnouncements, type Announcement } from '@/app/announcements/actions';
+
 
 function getTrendIcon(trend: 'up' | 'down' | 'stable') {
   if (trend === 'up') return <TrendingUp className="h-5 w-5 text-emerald-500" />;
@@ -59,6 +61,7 @@ export default function DashboardPage() {
   const [solutions, setSolutions] = useState<Solution[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [productionPlans, setProductionPlans] = useState<any[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [isGeneratingReport, setIsGeneratingReport] = useState<false | 'weekly' | 'monthly'>(false);
   const { toast } = useToast();
 
@@ -71,6 +74,7 @@ export default function DashboardPage() {
         solutionsData,
         productsData,
         plansData,
+        announcementsData,
       ] = await Promise.all([
         getQualityIssues(),
         getCertifications(),
@@ -78,6 +82,7 @@ export default function DashboardPage() {
         getSolutions(),
         getProducts(),
         getProductionPlans(),
+        getAnnouncements(),
       ]);
       setIssues(issuesData);
       setCertifications(certsData);
@@ -85,6 +90,7 @@ export default function DashboardPage() {
       setSolutions(solutionsData);
       setProducts(productsData);
       setProductionPlans(plansData);
+      setAnnouncements(announcementsData);
     }
     fetchData();
   }, []);
@@ -264,5 +270,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
