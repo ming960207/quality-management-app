@@ -362,6 +362,7 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>序号</TableHead>
                   <TableHead>产品名称/型号</TableHead>
                   <TableHead>产品编码</TableHead>
                   <TableHead>类别</TableHead>
@@ -373,8 +374,9 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProducts.map((product) => (
+                {filteredProducts.map((product, index) => (
                   <TableRow key={product.id}>
+                    <TableCell>{index + 1}</TableCell>
                     <TableCell>
                       <div className="font-medium">{product.name}</div>
                       <div className="text-sm text-muted-foreground">{product.model}</div>
@@ -434,3 +436,5 @@ export default function ProductsClient({ initialProducts }: ProductsClientProps)
     </>
   );
 }
+
+    
